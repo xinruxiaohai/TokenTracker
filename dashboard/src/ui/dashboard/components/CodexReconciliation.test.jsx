@@ -54,3 +54,30 @@ it("labels absent local records even when the day is incomplete or the account t
   expect(screen.getByText("dashboard.codex_compare.incomplete")).toBeTruthy();
   expect(screen.getByText("dashboard.codex_compare.noOfficial")).toBeTruthy();
 });
+
+it("distinguishes an unavailable local queue from a Codex CLI error", async () => {
+  vi.stubGlobal("fetch", async () => ({ ok: true, json: async () => ({ error: "localUnavailable" }) }));
+  render(<CodexReconciliation copy={(key) => key} />);
+  fireEvent.click(screen.getByRole("button"));
+  expect(await screen.findByText("dashboard.codex_compare.localUnavailable")).toBeTruthy();
+  expect(screen.queryByRole("checkbox")).toBeNull();
+});
+
+it("labels positive unresolved differences as possible Dot, and UTC+8 displays local only", async () => {
+  vi.stubGlobal("fetch", async () => ({ ok: true, json: async () => ({
+    days: [{...day,local:50}],localDaysUtc8:[{day:"2026-06-19",local:23,complete:false}]
+  }) }));
+  render(<CodexReconciliation copy={(key) => key} />);
+  fireEvent.click(screen.getByRole("button"));
+  await screen.findByRole("checkbox");
+  fireEvent.click(screen.getByRole("checkbox"));
+  expect(screen.getByText("dashboard.codex_compare.possiblyDot")).toBeTruthy();
+  fireEvent.change(screen.getByRole("combobox"), {target:{value:"utc8"}});
+  expect(screen.getByText("2026-06-19")).toBeTruthy();
+  expect(screen.getByText("23")).toBeTruthy();
+  expect(screen.queryByRole("checkbox")).toBeNull();
+  expect(screen.queryByText("dashboard.codex_compare.possiblyDot")).toBeNull();
+  expect(screen.queryByText("dashboard.codex_compare.official")).toBeNull();
+  fireEvent.change(screen.getByRole("combobox"), {target:{value:"utc"}});
+  expect(screen.getByRole("checkbox").checked).toBe(false);
+});

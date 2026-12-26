@@ -1,4 +1,5 @@
 {
+  "dashboard.codex_compare.localUnavailable": "本機用量紀錄不可用或不完整，請同步後重試。",
   "dashboard.codex_compare.invalid": "本機計數無效",
   "dashboard.codex_compare.title": "Codex 權杖 · UTC",
   "dashboard.codex_compare.load": "讀取帳戶用量",
@@ -1276,5 +1277,10 @@
   "usage.analysis.tps": "{{value}} token/秒",
   "usage.analysis.empty": "所選範圍暫無用量。",
   "usage.analysis.speed_failed": "暫時無法讀取計時樣本。",
-  "usage.analysis.cost": "估計費用"
+  "usage.analysis.cost": "估計費用",
+  "dashboard.codex_compare.displayZone": "日期時區",
+  "dashboard.codex_compare.utcCompare": "UTC+0 · 帳戶對帳",
+  "dashboard.codex_compare.utc8Local": "UTC+8 · 僅本機",
+  "dashboard.codex_compare.possiblyDot": "未歸因（可能包含 Dot，非 Dot 實測）",
+  "dashboard.codex_compare.utc8Note": "本機半小時區間加 8 小時重新歸日；官方帳戶以 UTC 日統計，沒有小時明細無法精確換算，本視圖不計差值。"
 }

@@ -1,4 +1,5 @@
 {
+  "dashboard.codex_compare.localUnavailable": "ローカルの利用量記録が利用できないか不完全です。同期してから再試行してください。",
   "dashboard.codex_compare.invalid": "端末の集計値が無効です",
   "dashboard.codex_compare.title": "Codex トークン · UTC",
   "dashboard.codex_compare.load": "アカウント使用量を取得",
@@ -787,5 +788,10 @@
   "usage.analysis.tps": "{{value}} トークン/秒",
   "usage.analysis.empty": "この期間の使用量はありません。",
   "usage.analysis.speed_failed": "計測サンプルを取得できませんでした。",
-  "usage.analysis.cost": "推定料金"
+  "usage.analysis.cost": "推定料金",
+  "dashboard.codex_compare.displayZone": "日付のタイムゾーン",
+  "dashboard.codex_compare.utcCompare": "UTC+0 · アカウント比較",
+  "dashboard.codex_compare.utc8Local": "UTC+8 · ローカルのみ",
+  "dashboard.codex_compare.possiblyDot": "未帰属（Dot を含む可能性、Dot の実測値ではない）",
+  "dashboard.codex_compare.utc8Note": "ローカルの30分区間を8時間ずらして集計します。公式のUTC日次合計は時間別データなしで正確に変換できないため、この表示では比較しません。"
 }

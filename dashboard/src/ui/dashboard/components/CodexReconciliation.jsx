@@ -19,6 +19,7 @@ export function CodexReconciliation({ copy }) {
   const [result, setResult] = useState(null);
   const [confirmed, setConfirmed] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [displayZone, setDisplayZone] = useState("utc");
   const placeholder = copy("shared.status.unsynced");
   const t = (key) => copy(`dashboard.codex_compare.${key}`);
 
@@ -34,8 +35,8 @@ export function CodexReconciliation({ copy }) {
       });
       if (!response.ok) throw new Error();
       const data = await response.json();
-      if (Array.isArray(data.days)) setResult({ days: data.days });
-      else setResult({ error: ["missing", "timeout"].includes(data.error) ? data.error : "unavailable" });
+      if (Array.isArray(data.days)) setResult({ days: data.days, localDaysUtc8: Array.isArray(data.localDaysUtc8) ? data.localDaysUtc8 : null });
+      else setResult({ error: ["missing", "timeout", "localUnavailable"].includes(data.error) ? data.error : "unavailable" });
     } catch {
       setResult({ error: "unavailable" });
     } finally {
@@ -56,6 +57,15 @@ export function CodexReconciliation({ copy }) {
       {result?.error && <p className="mt-2" role="status">{t(result.error)}</p>}
       {result?.days && (
         <>
+          <label className="my-3 flex items-center gap-2">
+            {t("displayZone")}
+            <select value={displayZone} onChange={(event) => { setDisplayZone(event.target.value); setConfirmed(false); }}
+              className="rounded border bg-transparent px-2 py-1">
+              <option value="utc">{t("utcCompare")}</option>
+              <option value="utc8" disabled={!result.localDaysUtc8}>{t("utc8Local")}</option>
+            </select>
+          </label>
+          {displayZone === "utc" ? <>
           <label className="my-3 flex items-center gap-2">
             <input type="checkbox" checked={confirmed} onChange={(event) => setConfirmed(event.target.checked)} />
             {t("confirm")}
@@ -81,6 +91,7 @@ export function CodexReconciliation({ copy }) {
                         <>
                           {signed.format(diff)}
                           <span className="ms-2 opacity-75">{percent.format(ratio)}</span>
+                          {Math.sign(diff) === 1 && <span className="block text-xs opacity-75">{t("possiblyDot")}</span>}
                         </>
                       )}</td>
                       <td className="p-2">{state === "noLocal" || state === "invalid" ? placeholder : t(state)}</td>
@@ -90,6 +101,23 @@ export function CodexReconciliation({ copy }) {
               </tbody>
             </table>
           </div>
+          </> : <>
+            <p className="my-2 text-xs opacity-75">{t("utc8Note")}</p>
+            <div className="max-h-80 overflow-auto">
+              <table className="w-full whitespace-nowrap text-right text-xs tabular-nums">
+                <thead><tr>{["date", "local", "status"].map(key => <th key={key} scope="col" className="p-2 first:text-left">{t(key)}</th>)}</tr></thead>
+                <tbody>
+                  {(result.localDaysUtc8 || []).map(row => (
+                    <tr key={row.day} className="border-t border-oai-gray-200 dark:border-oai-gray-800">
+                      <th scope="row" className="p-2 text-left font-normal">{row.day}</th>
+                      <td className="p-2">{row.local?.toLocaleString() ?? t(row.invalidLocal ? "invalid" : "noLocal")}</td>
+                      <td className="p-2">{row.complete ? placeholder : t("incomplete")}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>}
         </>
       )}
     </section>

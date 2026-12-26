@@ -2533,3 +2533,9 @@ dashboard.codex_compare.unverified,dashboard,DashboardPage,CodexReconciliation,u
 dashboard.codex_compare.aligned,dashboard,DashboardPage,CodexReconciliation,aligned,"Within 1%",,active
 dashboard.codex_compare.mismatch,dashboard,DashboardPage,CodexReconciliation,mismatch,"Over 1%",,active
 dashboard.codex_compare.invalid,dashboard,DashboardPage,CodexReconciliation,invalid,"Invalid local count",,active
+dashboard.codex_compare.localUnavailable,dashboard,DashboardPage,CodexReconciliation,localUnavailable,"Local usage records are unavailable or incomplete. Sync and retry.",,active
+dashboard.codex_compare.displayZone,dashboard,DashboardPage,CodexReconciliation,displayZone,Date basis,,active
+dashboard.codex_compare.utcCompare,dashboard,DashboardPage,CodexReconciliation,utcCompare,UTC+0 · Account comparison,,active
+dashboard.codex_compare.utc8Local,dashboard,DashboardPage,CodexReconciliation,utc8Local,UTC+8 · Local only,,active
+dashboard.codex_compare.possiblyDot,dashboard,DashboardPage,CodexReconciliation,possiblyDot,Unattributed; may include Dot (not measured Dot usage),,active
+dashboard.codex_compare.utc8Note,dashboard,DashboardPage,CodexReconciliation,utc8Note,Local half-hour buckets are shifted by 8 hours. Official account totals have UTC day boundaries and cannot be converted exactly without hourly data; comparison is disabled here.,,active

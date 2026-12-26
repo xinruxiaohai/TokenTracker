@@ -1,4 +1,5 @@
 {
+  "dashboard.codex_compare.localUnavailable": "本机用量记录不可用或不完整，请同步后重试。",
   "dashboard.codex_compare.invalid": "本机计数无效",
   "dashboard.codex_compare.title": "Codex 令牌 · UTC",
   "dashboard.codex_compare.load": "读取账户用量",
@@ -1217,5 +1218,10 @@
   "usage.analysis.tps": "{{value}} token/秒",
   "usage.analysis.empty": "所选范围暂无用量。",
   "usage.analysis.speed_failed": "暂时无法读取计时样本。",
-  "usage.analysis.cost": "估算费用"
+  "usage.analysis.cost": "估算费用",
+  "dashboard.codex_compare.displayZone": "日期时区",
+  "dashboard.codex_compare.utcCompare": "UTC+0 · 账户对账",
+  "dashboard.codex_compare.utc8Local": "UTC+8 · 仅本机",
+  "dashboard.codex_compare.possiblyDot": "未归因（可能包含 Dot，非 Dot 实测）",
+  "dashboard.codex_compare.utc8Note": "本机半小时桶按 UTC+8 重新归日；官方账户日总量以 UTC+0 为界，无小时明细不能精确换算，本视图不做差值。"
 }

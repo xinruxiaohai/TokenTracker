@@ -1,4 +1,5 @@
 {
+  "dashboard.codex_compare.localUnavailable": "Lokale Nutzungsdaten sind nicht verfügbar oder unvollständig. Synchronisiere und versuche es erneut.",
   "dashboard.codex_compare.invalid": "Ungültiger lokaler Wert",
   "dashboard.codex_compare.title": "Codex-Token · UTC",
   "dashboard.codex_compare.load": "Kontonutzung abrufen",
@@ -803,5 +804,10 @@
   "usage.analysis.tps": "{{value}} Tokens/s",
   "usage.analysis.empty": "Keine Nutzung für diese Auswahl.",
   "usage.analysis.speed_failed": "Zeitmessungen konnten nicht geladen werden.",
-  "usage.analysis.cost": "Geschätzte Kosten"
+  "usage.analysis.cost": "Geschätzte Kosten",
+  "dashboard.codex_compare.displayZone": "Zeitzone",
+  "dashboard.codex_compare.utcCompare": "UTC+0 · Kontenabgleich",
+  "dashboard.codex_compare.utc8Local": "UTC+8 · Nur lokal",
+  "dashboard.codex_compare.possiblyDot": "Nicht zugeordnet; kann Dot enthalten (keine Messung von Dot)",
+  "dashboard.codex_compare.utc8Note": "Lokale Halbstundenwerte werden um 8 Stunden verschoben. Offizielle UTC-Tageswerte lassen sich ohne Stundenwerte nicht exakt umrechnen; hier kein Abgleich."
 }

@@ -1,6 +1,9 @@
 "use strict";
 
 const { test } = require("node:test");
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
 const assert = require("node:assert/strict");
 const { EventEmitter } = require("node:events");
 const { PassThrough } = require("node:stream");
@@ -82,4 +85,63 @@ test("invalid local counts do not appear as missing records or partial totals", 
   assert.equal(day.invalidLocal, true);
   assert.equal(day.local, null);
   assert.equal(day.complete, false);
+});
+
+
+test("reconciliation does not compare a partially parsed or stale local queue", async (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "tt-reconciliation-queue-"));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const queuePath = path.join(dir, "queue.jsonl");
+  const row = (hour) => JSON.stringify({
+    source: "codex", model: "synthetic", hour_start: `2026-06-18T${hour}:00Z`, total_tokens: 100,
+  });
+  const good = row("09:00") + "\n";
+  const full = good + row("10:00") + "\n";
+  fs.writeFileSync(queuePath, good + row("10:00").slice(0, -1) + "\n");
+  const reconciliation = require("../src/lib/codex-reconciliation");
+  t.mock.method(reconciliation, "readCodexDays", async () => ({ counts: new Map([["2026-06-18", 200]]) }));
+  const handler = createLocalApiHandler({ queuePath, trackerDataDir: dir });
+  async function request(method, pathname, token) {
+    const url = new URL(`http://localhost${pathname}`);
+    const headers = { host: "localhost" };
+    if (token) headers["x-tokentracker-local-auth"] = token;
+    let data;
+    const res = { setHeader() {}, writeHead() {}, end(body) { data = JSON.parse(body); } };
+    await handler({ method, url: pathname, headers }, res, url);
+    return data;
+  }
+  const { token } = await request("GET", "/api/local-auth");
+  const read = () => request("POST", "/api/codex-reconciliation", token);
+  assert.deepEqual(await read(), { error: "localUnavailable" });
+
+  // A clean replacement must recover and a subsequent failed read may not reuse it.
+  fs.writeFileSync(queuePath, full);
+  assert.deepEqual((await read()).days, [{ day: "2026-06-18", complete: true, official: 200, local: 200 }]);
+  fs.renameSync(queuePath, queuePath + ".saved");
+  fs.mkdirSync(queuePath);
+  assert.deepEqual(await read(), { error: "localUnavailable" });
+});
+
+test("UTC+8 local regrouping shifts the actual half-hour buckets, never official totals", () => {
+  const { localDailyTotalsUtc8 } = require("../src/lib/codex-reconciliation");
+  const rows = [
+    {source:"codex", hour_start:"2026-12-25T15:30:00Z",total_tokens:11},
+    {source:"codex", hour_start:"2026-12-25T16:00:00Z",total_tokens:20},
+    {source:"codex", hour_start:"2026-12-26T01:00:00Z",total_tokens:3},
+    {source:"claude",hour_start:"2026-12-25T16:00:00Z",total_tokens:999}
+  ];
+  const now = new Date("2026-12-26T01:10:00Z");
+  assert.deepEqual(localDailyTotalsUtc8(rows,now),[
+    {day:"2026-12-26",complete:false,local:23},
+    {day:"2026-12-25",complete:true,local:11}
+  ]);
+  assert.equal(dailyTotals(rows,new Map([["2026-12-25", 50]]),now).find(r=>r.day==="2026-12-25").local,31);
+});
+test("desktop CLI fallback only checks versioned application executable cache", t => {
+  const { findWindowsDesktopCodex }=require("../src/lib/codex-reconciliation");
+  const root=fs.mkdtempSync(path.join(os.tmpdir(),"tt-desktop-codex-"));
+  t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
+  const bin=path.join(root,"OpenAI","Codex","bin","deadbeef1234");
+  fs.mkdirSync(bin,{recursive:true});const exe=path.join(bin,"codex.exe");fs.writeFileSync(exe,"fixture",{mode:0o755});
+  assert.equal(findWindowsDesktopCodex(root),exe);
 });

@@ -13,7 +13,7 @@ function signature(stat) {
 // yields between bounded chunks so a cold/replaced queue cannot monopolize the
 // HTTP event loop. Keep committed newline-terminated rows separate from a tail
 // that a concurrent writer may still be completing.
-function createAsyncQueueReader({ parseRow, label, maxEntries = 4 }) {
+function createAsyncQueueReader({ parseRow, label, maxEntries = 4, strict = false }) {
   const cache = new Map();
   const pending = new Map();
 
@@ -101,9 +101,12 @@ function createAsyncQueueReader({ parseRow, label, maxEntries = 4 }) {
         await yieldToRequests();
       }
       remainder += decoder.end();
-      for (const [key, row] of changes) seen.set(key, row);
       const tail = new Map();
       parse(remainder, tail);
+      // Reconciliation must not compare a partial snapshot with official counts.
+      // Do not mutate or cache the previous committed state on a failed read.
+      if (strict && malformed) throw new Error("Incomplete local queue");
+      for (const [key, row] of changes) seen.set(key, row);
       // Legacy files without a final newline are readable, but their provisional
       // key never enters the committed map (completion may change that key).
       const rows = tail.size ? Array.from(new Map([...seen, ...tail]).values()) : Array.from(seen.values());
@@ -120,6 +123,7 @@ function createAsyncQueueReader({ parseRow, label, maxEntries = 4 }) {
         cache.delete(queuePath);
         return [];
       }
+      if (strict) throw error;
       console.error(`[LocalAPI] ${label}: failed to read queue:`, error.message);
       return cached?.rows || [];
     } finally {

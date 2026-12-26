@@ -375,18 +375,20 @@ function normalizeQueueRow(row) {
   return normalized;
 }
 
-const readQueueData = createAsyncQueueReader({
-  label: "readQueueData",
-  parseRow(row) {
-    if (isSupersededHourlySnapshot(row)) {
-      delete row.kind;
-      delete row.superseded_hourly;
-    } else if (row?.kind === "account_session_state" || row?.kind === "account_sync_watermark") return null;
-    return {
-      key: `${row.source || ""}|${row.model || ""}|${row.hour_start || ""}`,
-      row: normalizeQueueRow(row),
-    };
-  },
+function parseUsageQueueRow(row) {
+  if (isSupersededHourlySnapshot(row)) {
+    delete row.kind;
+    delete row.superseded_hourly;
+  } else if (row?.kind === "account_session_state" || row?.kind === "account_sync_watermark") return null;
+  return {
+    key: `${row.source || ""}|${row.model || ""}|${row.hour_start || ""}`,
+    row: normalizeQueueRow(row),
+  };
+}
+
+const readQueueData = createAsyncQueueReader({ label: "readQueueData", parseRow: parseUsageQueueRow });
+const readReconciliationQueueData = createAsyncQueueReader({
+  label: "readReconciliationQueueData", parseRow: parseUsageQueueRow, strict: true,
 });
 
 function rowDayKey(row, timeZoneContext) {
@@ -2672,7 +2674,7 @@ function createLocalApiHandler({ queuePath, serverVersion = null, trackerDataDir
         json(res, { error: "Unauthorized" }, 401);
         return true;
       }
-      const { readCodexDays, dailyTotals } = require("./codex-reconciliation");
+      const { readCodexDays, dailyTotals, localDailyTotalsUtc8 } = require("./codex-reconciliation");
       try {
         // All callers sharing a read must use its original UTC cutoff, even
         // when the RPC or subsequent queue read crosses midnight.
@@ -2683,7 +2685,14 @@ function createLocalApiHandler({ queuePath, serverVersion = null, trackerDataDir
         const { cutoff, request } = codexUsageInFlight;
         const result = await request;
         if (result.error) json(res, { error: result.error });
-        else json(res, { days: dailyTotals(await readQueueData(qp), result.counts, cutoff) });
+        else {
+          try {
+            const rows = await readReconciliationQueueData(qp);
+            json(res, { days: dailyTotals(rows, result.counts, cutoff), localDaysUtc8: localDailyTotalsUtc8(rows, cutoff) });
+          } catch {
+            json(res, { error: "localUnavailable" });
+          }
+        }
       } catch {
         json(res, { error: "unavailable" });
       }

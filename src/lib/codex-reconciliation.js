@@ -2,7 +2,25 @@
 
 const { spawn } = require("node:child_process");
 const path = require("node:path");
+const fs = require("node:fs");
 const { commonGlobalBinDirectories, resolvedCliEnvironment, statBinaryInDirs } = require("./command-runner");
+
+// Windows ChatGPT/Codex desktop also installs a versioned CLI cache that is
+// not necessarily on PATH. Only inspect that app's known directory.
+function findWindowsDesktopCodex(localAppData = process.env.LOCALAPPDATA) {
+  if (!localAppData || !path.isAbsolute(localAppData)) return null;
+  const root = path.join(localAppData, "OpenAI", "Codex", "bin");
+  try {
+    const candidates = [];
+    for (const entry of fs.readdirSync(root, { withFileTypes: true })) {
+      if (!entry.isDirectory() || !/^[a-f0-9]{8,64}$/i.test(entry.name)) continue;
+      const exe = statBinaryInDirs("codex.exe", [path.join(root, entry.name)]);
+      if (exe) candidates.push({ exe, updated: fs.statSync(exe).mtimeMs });
+    }
+    candidates.sort((a, b) => b.updated - a.updated || a.exe.localeCompare(b.exe));
+    return candidates[0]?.exe ?? null;
+  } catch { return null; }
+}
 
 function codexCommand() {
   const dirs = [
@@ -17,7 +35,8 @@ function codexCommand() {
       const entry = statBinaryInDirs("node_modules/@openai/codex/bin/codex.js", [dir]);
       if (entry) return [process.execPath, entry];
     }
-    return null;
+    const desktop = findWindowsDesktopCodex();
+    return desktop ? [desktop] : null;
   }
   const binary = statBinaryInDirs("codex", dirs);
   return binary ? [binary] : null;
@@ -89,25 +108,50 @@ function readCodexDays({ command = codexCommand(), launch = spawn, timeout = 100
   });
 }
 
-// readQueueData has already selected the latest snapshot per source/model/half-hour.
-function dailyTotals(rows, counts, now = new Date()) {
-  const today = now.toISOString().slice(0, 10);
+// The strict local reader selects the latest snapshot per source/model/half-hour.
+const UTC8_OFFSET_MINUTES = 480;
+function dayKey(timestamp, offsetMinutes) {
+  return new Date(timestamp + offsetMinutes * 60000).toISOString().slice(0, 10);
+}
+function localDayMap(rows, offsetMinutes) {
   const local = new Map();
   for (const row of rows) {
-    if (row.source !== "codex" || !Number.isFinite(Date.parse(row.hour_start))) continue;
-    const day = new Date(row.hour_start).toISOString().slice(0, 10);
+    if (row.source !== "codex") continue;
+    const stamp = Date.parse(row.hour_start);
+    if (!Number.isFinite(stamp)) throw new Error("Invalid Codex bucket time");
+    // UI-only regrouping: offset the timestamp, not the token count.
+    const day = dayKey(stamp, offsetMinutes);
     const total = (local.get(day) ?? 0) + row.total_tokens;
     local.set(day, Number.isSafeInteger(row.total_tokens) && row.total_tokens >= 0 &&
       Number.isSafeInteger(total) ? total : NaN);
   }
+  return local;
+}
+function localValue(local, day) {
+  return {
+    ...(local.has(day) && !Number.isFinite(local.get(day)) ? { invalidLocal: true } : {}),
+    local: Number.isFinite(local.get(day)) ? local.get(day) : null,
+  };
+}
+function dailyTotals(rows, counts, now = new Date()) {
+  const today = dayKey(now.getTime(), 0);
+  const local = localDayMap(rows, 0);
   const dates = new Set([...counts.keys(), ...local.keys()]);
   return [...dates].sort().reverse().map((day) => ({
     day,
     complete: day < today,
     official: counts.get(day) ?? null,
-    ...(local.has(day) && !Number.isFinite(local.get(day)) ? { invalidLocal: true } : {}),
-    local: Number.isFinite(local.get(day)) ? local.get(day) : null,
+    ...localValue(local, day),
+  }));
+}
+function localDailyTotalsUtc8(rows, now = new Date()) {
+  const today = dayKey(now.getTime(), UTC8_OFFSET_MINUTES);
+  const local = localDayMap(rows, UTC8_OFFSET_MINUTES);
+  // Account totals are UTC calendar-day aggregates, so they MUST NOT be shifted
+  // or subtracted from local UTC+8 dates. This view intentionally omits official.
+  return [...local.keys()].sort().reverse().map(day => ({
+    day, complete: day < today, ...localValue(local, day),
   }));
 }
 
-module.exports = { readCodexDays, dailyTotals };
+module.exports = { readCodexDays, dailyTotals, localDailyTotalsUtc8, findWindowsDesktopCodex };
