@@ -1,3 +1,4 @@
+import { getBrowserTimeZone } from "../../../lib/timezone";
 import { Control, GlassTextField } from "../../components/GlassControls.jsx";
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { AlertCircle, ChevronDown, Gift, Globe, Clock as ClockIcon, Infinity as InfinityIcon } from "lucide-react";
@@ -159,6 +160,7 @@ function paceForSpec(spec, mode, now) {
 function formatExactReset(ms) {
   if (!Number.isFinite(ms)) return null;
   return new Intl.DateTimeFormat(getCopyLocale(), {
+    timeZone: getBrowserTimeZone() || undefined,
     month: "numeric",
     day: "numeric",
     hour: "2-digit",
@@ -567,6 +569,7 @@ function SubscriptionDetail({ subscription, now }) {
   const view = cycleView(subscription, now);
   if (!view) return null;
   const dateFormat = new Intl.DateTimeFormat(getCopyLocale(), {
+    timeZone: getBrowserTimeZone() || undefined,
     year: "numeric",
     month: "2-digit",
     day: "2-digit",

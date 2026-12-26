@@ -1,3 +1,4 @@
+import { getBrowserTimeZone } from "../../../lib/timezone";
 import { copy, getCopyLocale } from "../../../lib/copy";
 
 const FULL_BAR_PERCENT = 100;
@@ -13,6 +14,7 @@ function clampPercent(value) {
 
 function formatResetBankDateTime(ms) {
   return new Intl.DateTimeFormat(getCopyLocale(), {
+      timeZone: getBrowserTimeZone() || undefined,
     month: "numeric",
     day: "numeric",
     hour: "2-digit",

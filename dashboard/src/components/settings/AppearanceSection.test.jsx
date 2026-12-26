@@ -133,3 +133,24 @@ describe("AppearanceSection opening range", () => {
     expect(week).toHaveAttribute("aria-pressed", "false");
   });
 });
+
+describe("AppearanceSection timezone preference", () => {
+  it("defaults to system and stores a selected IANA zone", async () => {
+    window.localStorage.removeItem("tokentracker.display_timezone");
+    const user = userEvent.setup();
+    render(<AppearanceSection />);
+    const field = screen.getByRole("combobox", { name: "settings.appearance.timezone.label" });
+    expect(field).toHaveValue("system");
+    await user.selectOptions(field, "Asia/Singapore");
+    expect(field).toHaveValue("Asia/Singapore");
+    expect(window.localStorage.getItem("tokentracker.display_timezone")).toBe("Asia/Singapore");
+    act(() => {
+      window.localStorage.setItem("tokentracker.display_timezone", "UTC");
+      window.dispatchEvent(new StorageEvent("storage", {key: "tokentracker.display_timezone", newValue:"UTC"}));
+    });
+    expect(field).toHaveValue("UTC");
+    await user.selectOptions(field, "system");
+    expect(window.localStorage.getItem("tokentracker.display_timezone")).toBe("system");
+    window.localStorage.removeItem("tokentracker.display_timezone");
+  });
+});

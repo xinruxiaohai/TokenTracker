@@ -2513,3 +2513,7 @@ limits.openkodo.setupHint.step1,ui,LimitsPage,UsageLimitsPanel,openkodo_hint_ste
 limits.openkodo.setupHint.step2,ui,LimitsPage,UsageLimitsPanel,openkodo_hint_step2,"Or save an API key here — TokenTracker uses it only for usage requests.",,active
 limits.openkodo.setupHint.snippet_login,ui,LimitsPage,UsageLimitsPanel,openkodo_hint_snippet_login,"ok auth login",,active
 limits.credits_usd.detail,ui,LimitsPage,UsageLimitsPanel,credits_usd_detail,"${{used}} / ${{limit}} used · ${{remaining}} left",Credit windows report allowance spent against a dollar cap rather than a request count,active
+settings.appearance.timezone.label,dashboard,SettingsPage,AppearanceSection,timezone_label,Display timezone,,active
+settings.appearance.timezone.hint,dashboard,SettingsPage,AppearanceSection,timezone_hint,"Applies to dashboard dates, usage ranges and timestamps. Original UTC data and quota reset instants are unchanged.",,active
+settings.appearance.timezone.system,dashboard,SettingsPage,AppearanceSection,timezone_system,System ({{zone}}),,active
+settings.appearance.timezone.failed,dashboard,SettingsPage,AppearanceSection,timezone_failed,Could not save timezone.,,active

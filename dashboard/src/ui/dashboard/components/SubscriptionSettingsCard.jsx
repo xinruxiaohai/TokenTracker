@@ -1,3 +1,4 @@
+import { getBrowserTimeZone, displayWallTime, parseDisplayWallTime } from "../../../lib/timezone";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CalendarClock, Clock, Infinity, Plus } from "lucide-react";
 import { copy, getCopyLocale } from "../../../lib/copy";
@@ -30,13 +31,10 @@ const EMPTY_FORM = {
   startedAt: "",
 };
 
-// datetime-local values are local-time; the stored record is UTC. This is the
-// display side of the round trip (openEdit → input → new Date() on submit).
+// Form values use the chosen display timezone. The stored billing anchor
+// is still an absolute UTC instant, and unchanged input keeps that anchor.
 export function toDatetimeLocalValue(isoString) {
-  const date = new Date(isoString);
-  if (Number.isNaN(date.getTime())) return "";
-  const pad = (n) => String(n).padStart(2, "0");
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+  return displayWallTime(new Date(isoString));
 }
 
 /**
@@ -64,6 +62,7 @@ export function SubscriptionSettingsCard({ subscriptions, onChanged }) {
   const dateFormat = useMemo(
     () =>
       new Intl.DateTimeFormat(copyLocale, {
+        timeZone: getBrowserTimeZone() || undefined,
         year: "numeric",
         month: "2-digit",
         day: "2-digit",
@@ -187,7 +186,9 @@ export function SubscriptionSettingsCard({ subscriptions, onChanged }) {
         setProviderTaken(true);
         return;
       }
-      const startMs = new Date(form.startedAt).getTime();
+      const previous = subscriptions?.find(item => item.id === editingId);
+      const startMs = parseDisplayWallTime(form.startedAt, getBrowserTimeZone() || "UTC",
+        previous ? cycleStartOf(previous) : undefined);
       if (!Number.isFinite(startMs)) {
         setDateError(true);
         return;

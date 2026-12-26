@@ -1,3 +1,4 @@
+import { getBrowserTimeZone } from "../../lib/timezone";
 import React from "react";
 import { AlertCircle, BarChart3, Cloud, History } from "lucide-react";
 import { Link } from "react-router-dom";
@@ -110,6 +111,7 @@ export function formatCloudDate(value) {
   const date = new Date(value);
   return value && Number.isFinite(date.getTime())
     ? new Intl.DateTimeFormat(getCopyLocale(), {
+      timeZone: getBrowserTimeZone() || undefined,
         year: "numeric",
         month: "short",
         day: "numeric",
@@ -121,6 +123,7 @@ export function formatCloudDateTime(value) {
   const date = new Date(value);
   return value && Number.isFinite(date.getTime())
     ? new Intl.DateTimeFormat(getCopyLocale(), {
+      timeZone: getBrowserTimeZone() || undefined,
         month: "short",
         day: "numeric",
         hour: "2-digit",
