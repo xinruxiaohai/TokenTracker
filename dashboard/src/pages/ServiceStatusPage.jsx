@@ -1,3 +1,4 @@
+import { getBrowserTimeZone } from "../lib/timezone";
 import { Control } from "../ui/components/GlassControls.jsx";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ExternalLink, RefreshCw } from "lucide-react";
@@ -299,7 +300,7 @@ export function ServiceStatusPage() {
 
   const checkedLabel = useMemo(() => {
     if (!checkedAt) return null;
-    return copy("status.last_checked", { time: checkedAt.toLocaleTimeString() });
+    return copy("status.last_checked", { time: checkedAt.toLocaleTimeString(undefined, { timeZone: getBrowserTimeZone() || undefined }) });
   }, [checkedAt]);
 
   return (

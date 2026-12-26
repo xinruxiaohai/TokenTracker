@@ -63,16 +63,16 @@ it("distinguishes an unavailable local queue from a Codex CLI error", async () =
   expect(screen.queryByRole("checkbox")).toBeNull();
 });
 
-it("labels positive unresolved differences as possible Dot, and UTC+8 displays local only", async () => {
+it("labels positive unresolved differences as possible Dot, and system timezone displays local only", async () => {
   vi.stubGlobal("fetch", async () => ({ ok: true, json: async () => ({
-    days: [{...day,local:50}],localDaysUtc8:[{day:"2026-06-19",local:23,complete:false}]
+    days: [{...day,local:50}],localDays:[{day:"2026-06-19",local:23,complete:false}]
   }) }));
   render(<CodexReconciliation copy={(key) => key} />);
   fireEvent.click(screen.getByRole("button"));
   await screen.findByRole("checkbox");
   fireEvent.click(screen.getByRole("checkbox"));
   expect(screen.getByText("dashboard.codex_compare.possiblyDot")).toBeTruthy();
-  fireEvent.change(screen.getByRole("combobox"), {target:{value:"utc8"}});
+  fireEvent.change(screen.getByRole("combobox"), {target:{value:"local"}});
   expect(screen.getByText("2026-06-19")).toBeTruthy();
   expect(screen.getByText("23")).toBeTruthy();
   expect(screen.queryByRole("checkbox")).toBeNull();

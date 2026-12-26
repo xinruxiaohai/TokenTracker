@@ -1,3 +1,4 @@
+import { getBrowserTimeZone } from "./timezone";
 import { copy } from "./copy";
 
 // `timeOnly` is for rows already sitting under a date heading, where repeating
@@ -10,7 +11,7 @@ export function formatWhen(value, locale, { timeOnly = false } = {}) {
     ? { hour: "2-digit", minute: "2-digit" }
     : { year: "numeric", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" };
   try {
-    return new Date(ms).toLocaleString(locale || undefined, options);
+    return new Date(ms).toLocaleString(locale || undefined, { ...options, timeZone: getBrowserTimeZone() || undefined });
   } catch {
     const iso = new Date(ms).toISOString();
     return timeOnly ? iso.slice(11, 16) : iso.slice(0, 16).replace("T", " ");

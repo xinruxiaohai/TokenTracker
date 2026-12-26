@@ -500,6 +500,7 @@ export function TrendMonitor({
   // selected period; `view` forces one of the two when the host owns the switch.
   yearRows = null,
   view: hostView = null,
+  supplement = null,
 }) {
   const hasYear = Array.isArray(yearRows) && yearRows.length > 0;
   const [storedView, setStoredView] = React.useState(() => readTrendView(period));
@@ -1059,6 +1060,7 @@ export function TrendMonitor({
         </div>
       )}
 
+      {supplement}
       {isZoomOpen && zoomConfig && (
         <TrendMonitorZoomModal
           zoomConfig={zoomConfig}

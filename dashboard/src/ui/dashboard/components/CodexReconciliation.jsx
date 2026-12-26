@@ -1,4 +1,5 @@
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
+import { getBrowserTimeZone } from "../../../lib/timezone";
 import { getLocalApiAuthHeaders } from "../../../lib/local-api-auth";
 
 export function compareDay({ local, official, complete, invalidLocal }, confirmed) {
@@ -15,34 +16,58 @@ export function compareDay({ local, official, complete, invalidLocal }, confirme
 const signed = new Intl.NumberFormat(undefined, { signDisplay: "exceptZero" });
 const percent = new Intl.NumberFormat(undefined, { style: "percent", maximumFractionDigits: 2 });
 
-export function CodexReconciliation({ copy }) {
+// One manual, memory-only snapshot is shared by every dashboard display.
+export function useCodexSnapshot(enabled = true) {
   const [result, setResult] = useState(null);
   const [confirmed, setConfirmed] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [displayZone, setDisplayZone] = useState("utc");
-  const placeholder = copy("shared.status.unsynced");
-  const t = (key) => copy(`dashboard.codex_compare.${key}`);
+  const revision = useRef(0);
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    if (!enabled) {
+      revision.current++;
+      setResult(null);
+      setConfirmed(false);
+      setLoading(false);
+    }
+    return () => { mounted.current = false; revision.current++; };
+  }, [enabled]);
 
   async function load() {
+    if (!enabled) return;
+    const request = ++revision.current;
+    const current = () => mounted.current && revision.current === request;
     setConfirmed(false);
     setResult(null);
     setLoading(true);
     try {
-      const response = await fetch("/api/codex-reconciliation", {
+      const zone = getBrowserTimeZone();
+      const response = await fetch(zone ? `/api/codex-reconciliation?tz=${encodeURIComponent(zone)}` : "/api/codex-reconciliation", {
         method: "POST",
         headers: await getLocalApiAuthHeaders(),
         cache: "no-store",
       });
       if (!response.ok) throw new Error();
       const data = await response.json();
-      if (Array.isArray(data.days)) setResult({ days: data.days, localDaysUtc8: Array.isArray(data.localDaysUtc8) ? data.localDaysUtc8 : null });
+      if (!current()) return;
+      if (Array.isArray(data.days)) setResult({ days: data.days, localDays: Array.isArray(data.localDays) ? data.localDays : null, localTimeZone: data.localTimeZone || zone });
       else setResult({ error: ["missing", "timeout", "localUnavailable"].includes(data.error) ? data.error : "unavailable" });
     } catch {
-      setResult({ error: "unavailable" });
+      if (current()) setResult({ error: "unavailable" });
     } finally {
-      setLoading(false);
+      if (current()) setLoading(false);
     }
   }
+  return { result: enabled ? result : null, confirmed: enabled && confirmed, setConfirmed, loading: enabled && loading, load };
+}
+
+export function CodexReconciliation({ copy, snapshot }) {
+  const fallback = useCodexSnapshot(!snapshot);
+  const { result, confirmed, setConfirmed, loading, load } = snapshot || fallback;
+  const [displayZone, setDisplayZone] = useState("utc");
+  const placeholder = copy("shared.status.unsynced");
+  const t = (key, vars) => copy(`dashboard.codex_compare.${key}`, vars);
 
   return (
     <section className="mt-3 rounded-xl border border-oai-gray-200 p-4 text-sm dark:border-oai-gray-800">
@@ -62,7 +87,7 @@ export function CodexReconciliation({ copy }) {
             <select value={displayZone} onChange={(event) => { setDisplayZone(event.target.value); setConfirmed(false); }}
               className="rounded border bg-transparent px-2 py-1">
               <option value="utc">{t("utcCompare")}</option>
-              <option value="utc8" disabled={!result.localDaysUtc8}>{t("utc8Local")}</option>
+              <option value="local" disabled={!result.localDays}>{t("localZone", { zone: result.localTimeZone || "UTC" })}</option>
             </select>
           </label>
           {displayZone === "utc" ? <>
@@ -102,12 +127,12 @@ export function CodexReconciliation({ copy }) {
             </table>
           </div>
           </> : <>
-            <p className="my-2 text-xs opacity-75">{t("utc8Note")}</p>
+            <p className="my-2 text-xs opacity-75">{t("localZoneNote")}</p>
             <div className="max-h-80 overflow-auto">
               <table className="w-full whitespace-nowrap text-right text-xs tabular-nums">
                 <thead><tr>{["date", "local", "status"].map(key => <th key={key} scope="col" className="p-2 first:text-left">{t(key)}</th>)}</tr></thead>
                 <tbody>
-                  {(result.localDaysUtc8 || []).map(row => (
+                  {(result.localDays || []).map(row => (
                     <tr key={row.day} className="border-t border-oai-gray-200 dark:border-oai-gray-800">
                       <th scope="row" className="p-2 text-left font-normal">{row.day}</th>
                       <td className="p-2">{row.local?.toLocaleString() ?? t(row.invalidLocal ? "invalid" : "noLocal")}</td>

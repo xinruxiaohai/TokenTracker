@@ -1,3 +1,4 @@
+import { getBrowserTimeZone } from "../lib/timezone";
 import { Control } from "../ui/components/GlassControls.jsx";
 import React from "react";
 import { Link, useSearchParams } from "react-router-dom";
@@ -32,6 +33,7 @@ function formatRefreshedAt(iso) {
   const ms = Date.parse(iso);
   if (!Number.isFinite(ms)) return String(iso);
   return new Intl.DateTimeFormat(getCopyLocale(), {
+      timeZone: getBrowserTimeZone() || undefined,
     month: "numeric",
     day: "numeric",
     hour: "2-digit",

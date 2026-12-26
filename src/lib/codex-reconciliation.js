@@ -109,18 +109,17 @@ function readCodexDays({ command = codexCommand(), launch = spawn, timeout = 100
 }
 
 // The strict local reader selects the latest snapshot per source/model/half-hour.
-const UTC8_OFFSET_MINUTES = 480;
 function dayKey(timestamp, offsetMinutes) {
   return new Date(timestamp + offsetMinutes * 60000).toISOString().slice(0, 10);
 }
-function localDayMap(rows, offsetMinutes) {
+function localDayMap(rows, dateKey) {
   const local = new Map();
   for (const row of rows) {
     if (row.source !== "codex") continue;
     const stamp = Date.parse(row.hour_start);
     if (!Number.isFinite(stamp)) throw new Error("Invalid Codex bucket time");
     // UI-only regrouping: offset the timestamp, not the token count.
-    const day = dayKey(stamp, offsetMinutes);
+    const day = dateKey(stamp);
     const total = (local.get(day) ?? 0) + row.total_tokens;
     local.set(day, Number.isSafeInteger(row.total_tokens) && row.total_tokens >= 0 &&
       Number.isSafeInteger(total) ? total : NaN);
@@ -135,7 +134,7 @@ function localValue(local, day) {
 }
 function dailyTotals(rows, counts, now = new Date()) {
   const today = dayKey(now.getTime(), 0);
-  const local = localDayMap(rows, 0);
+  const local = localDayMap(rows, stamp => dayKey(stamp, 0));
   const dates = new Set([...counts.keys(), ...local.keys()]);
   return [...dates].sort().reverse().map((day) => ({
     day,
@@ -144,14 +143,19 @@ function dailyTotals(rows, counts, now = new Date()) {
     ...localValue(local, day),
   }));
 }
-function localDailyTotalsUtc8(rows, now = new Date()) {
-  const today = dayKey(now.getTime(), UTC8_OFFSET_MINUTES);
-  const local = localDayMap(rows, UTC8_OFFSET_MINUTES);
-  // Account totals are UTC calendar-day aggregates, so they MUST NOT be shifted
-  // or subtracted from local UTC+8 dates. This view intentionally omits official.
+// Use the browser's IANA zone, including historical DST and fractional offsets.
+function localDailyTotals(rows, now = new Date(), timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone) {
+  const formatter = new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" });
+  const dateKey = stamp => {
+    const parts = Object.fromEntries(formatter.formatToParts(new Date(stamp)).map(p => [p.type, p.value]));
+    return `${parts.year}-${parts.month}-${parts.day}`;
+  };
+  const today = dateKey(now.getTime());
+  const local = localDayMap(rows, dateKey);
+  // Official counts remain in UTC. Only local half-hour rows are regrouped.
   return [...local.keys()].sort().reverse().map(day => ({
     day, complete: day < today, ...localValue(local, day),
   }));
 }
 
-module.exports = { readCodexDays, dailyTotals, localDailyTotalsUtc8, findWindowsDesktopCodex };
+module.exports = { readCodexDays, dailyTotals, localDailyTotals, findWindowsDesktopCodex };

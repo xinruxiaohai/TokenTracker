@@ -122,8 +122,8 @@ test("reconciliation does not compare a partially parsed or stale local queue", 
   assert.deepEqual(await read(), { error: "localUnavailable" });
 });
 
-test("UTC+8 local regrouping shifts the actual half-hour buckets, never official totals", () => {
-  const { localDailyTotalsUtc8 } = require("../src/lib/codex-reconciliation");
+test("IANA-zone local regrouping shifts the actual half-hour buckets, never official totals", () => {
+  const { localDailyTotals } = require("../src/lib/codex-reconciliation");
   const rows = [
     {source:"codex", hour_start:"2026-12-25T15:30:00Z",total_tokens:11},
     {source:"codex", hour_start:"2026-12-25T16:00:00Z",total_tokens:20},
@@ -131,9 +131,12 @@ test("UTC+8 local regrouping shifts the actual half-hour buckets, never official
     {source:"claude",hour_start:"2026-12-25T16:00:00Z",total_tokens:999}
   ];
   const now = new Date("2026-12-26T01:10:00Z");
-  assert.deepEqual(localDailyTotalsUtc8(rows,now),[
+  assert.deepEqual(localDailyTotals(rows,now,"Asia/Singapore"),[
     {day:"2026-12-26",complete:false,local:23},
     {day:"2026-12-25",complete:true,local:11}
+  ]);
+  assert.deepEqual(localDailyTotals(rows,now,"America/New_York"),[
+    {day:"2026-12-25",complete:false,local:34}
   ]);
   assert.equal(dailyTotals(rows,new Map([["2026-12-25", 50]]),now).find(r=>r.day==="2026-12-25").local,31);
 });

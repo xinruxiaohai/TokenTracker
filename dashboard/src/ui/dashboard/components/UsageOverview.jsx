@@ -33,6 +33,7 @@ function AllToolsIcon({ size = 15, className = "" }) {
 import { Popover } from "@base-ui/react/popover";
 import { Card, Button, Counter } from "../../components";
 import { Select } from "../../components/Select.jsx";
+import { displayDayKey } from "../../../lib/timezone";
 import { useTheme } from "../../../hooks/useTheme.js";
 import { useCurrency } from "../../../hooks/useCurrency.js";
 import { useTokenFormat } from "../../../hooks/useTokenFormat.js";
@@ -52,6 +53,7 @@ import {
   modelTokenSplitsTotal,
   isUnpricedModel,
 } from "../../../lib/model-breakdown";
+import { DotUsageTile, DotUsageDetails } from "./DotUsage.jsx";
 import { ContextBreakdownPanel } from "./ContextBreakdownPanel.jsx";
 
 const ALL_PROVIDERS_KEY = "__all__";
@@ -273,7 +275,9 @@ export function UsageOverview({
   onProfileChange,
   accountView = false,
   accountScopeSwitchable = false,
+  dotUsage = null,
 }) {
+  const [dotExpanded, setDotExpanded] = useState(false);
   const tabs = normalizePeriods(periods);
   const dateLocale = getDateFnsLocale(getCopyLocale());
   const summaryCounterValue = parseAnimatedCounterValue(String(summaryValue ?? ""));
@@ -332,7 +336,7 @@ export function UsageOverview({
   const showProfileSelect = profileOptions.length > 1;
   const wrappedSource = useWrappedSource();
   const wrappedToolbarKey = wrappedSource.scope === "loading" ? null : toolbarYearKey(wrappedSource);
-  const currentYear = new Date().getFullYear();
+  const currentYear = Number(displayDayKey().slice(0, 4));
   const [dismissedRecord, setDismissedRecord] = useState(() => ({
     key: wrappedToolbarKey,
     year: wrappedToolbarKey ? Number(safeGetItem(wrappedToolbarKey)) || 0 : 0,
@@ -681,7 +685,7 @@ export function UsageOverview({
         {/* The All card (and the All-models detail behind it) must stay reachable
             even when no provider has tokens — a Qoder-only user would otherwise
             lose the request-only model rows entirely (issue 948 review). */}
-        {(providers.length > 0 || requestOnlyProviders.length > 0) && (
+        {(providers.length || requestOnlyProviders.length || dotUsage) && (
           <div className="space-y-6">
             {/* Distribution Bar */}
             {providers.length > 0 && (
@@ -796,7 +800,9 @@ export function UsageOverview({
                   </button>
                 );
               })}
+              {dotUsage && <DotUsageTile {...dotUsage} expanded={dotExpanded} onToggle={() => setDotExpanded(!dotExpanded)} />}
             </div>
+              {dotUsage && dotExpanded && <DotUsageDetails {...dotUsage} />}
               {requestOnlyProviders.length > 0 && (
                 <RequestOnlyNotice providers={requestOnlyProviders} />
               )}

@@ -2536,6 +2536,30 @@ dashboard.codex_compare.invalid,dashboard,DashboardPage,CodexReconciliation,inva
 dashboard.codex_compare.localUnavailable,dashboard,DashboardPage,CodexReconciliation,localUnavailable,"Local usage records are unavailable or incomplete. Sync and retry.",,active
 dashboard.codex_compare.displayZone,dashboard,DashboardPage,CodexReconciliation,displayZone,Date basis,,active
 dashboard.codex_compare.utcCompare,dashboard,DashboardPage,CodexReconciliation,utcCompare,UTC+0 · Account comparison,,active
-dashboard.codex_compare.utc8Local,dashboard,DashboardPage,CodexReconciliation,utc8Local,UTC+8 · Local only,,active
+dashboard.codex_compare.localZone,dashboard,DashboardPage,CodexReconciliation,localZone,System zone · {{zone}} · local only,,active
 dashboard.codex_compare.possiblyDot,dashboard,DashboardPage,CodexReconciliation,possiblyDot,Unattributed; may include Dot (not measured Dot usage),,active
-dashboard.codex_compare.utc8Note,dashboard,DashboardPage,CodexReconciliation,utc8Note,Local half-hour buckets are shifted by 8 hours. Official account totals have UTC day boundaries and cannot be converted exactly without hourly data; comparison is disabled here.,,active
+dashboard.codex_compare.localZoneNote,dashboard,DashboardPage,CodexReconciliation,localZoneNote,Local half-hour buckets use your system timezone. Official totals remain UTC days; no exact conversion without hourly data.,,active
+dashboard.dot_usage.title,dashboard,DashboardPage,DotUsage,title,dot,,active
+dashboard.dot_usage.residual,dashboard,DashboardPage,DotUsage,residual,Estimated consumption,,active
+dashboard.dot_usage.ceiling,dashboard,DashboardPage,DotUsage,ceiling,Account ceiling,,active
+dashboard.dot_usage.at_most,dashboard,DashboardPage,DotUsage,at_most,≤{{value}},,active
+dashboard.dot_usage.not_priced,dashboard,DashboardPage,DotUsage,not_priced,Estimated · no price,,active
+dashboard.dot_usage.no_data,dashboard,DashboardPage,DotUsage,no_data,No comparable data,,active
+dashboard.dot_usage.range,dashboard,DashboardPage,DotUsage,range,Local dates {{from}} – {{to}} ({{zone}}); whole overlapping UTC buckets,,active
+dashboard.dot_usage.range_all,dashboard,DashboardPage,DotUsage,range_all,Available UTC days,,active
+dashboard.dot_usage.loading,dashboard,DashboardPage,DotUsage,loading,Reading…,,active
+dashboard.dot_usage.retry,dashboard,DashboardPage,DotUsage,retry,Retry,,active
+dashboard.dot_usage.load,dashboard,DashboardPage,DotUsage,load,Read account usage,,active
+dashboard.dot_usage.note,dashboard,DashboardPage,DotUsage,note,"Positive confirmed account-minus-local residuals are only estimates, not measured dot use. Other clients or counting differences may contribute. Where comparison is unavailable, the account count is only a ceiling for the snapshot. Excluded from real totals, cost and shares.",,active
+dashboard.dot_usage.partial,dashboard,DashboardPage,DotUsage,partial,Partial UTC day; account ceiling,,active
+dashboard.dot_usage.invalid,dashboard,DashboardPage,DotUsage,invalid,Invalid local count; account ceiling,,active
+dashboard.dot_usage.missing,dashboard,DashboardPage,DotUsage,missing,No local records; account ceiling,,active
+dashboard.dot_usage.unconfirmed,dashboard,DashboardPage,DotUsage,unconfirmed,Account not confirmed; account ceiling,,active
+dashboard.dot_usage.trend,dashboard,DashboardPage,DotUsage,trend,dot · daily UTC estimate,,active
+dashboard.dot_usage.device,dashboard,DashboardPage,DotUsage,device,dot · unattributed account,,active
+dashboard.dot_usage.trend_note,dashboard,DashboardPage,DotUsage,trend_note,Daily account buckets only; no hourly attribution.,,active
+dashboard.dot_usage.device_note,dashboard,DashboardPage,DotUsage,device_note,Not a device; excluded from device shares.,,active
+settings.appearance.timezone.label,dashboard,SettingsPage,AppearanceSection,timezone_label,Display timezone,,active
+settings.appearance.timezone.hint,dashboard,SettingsPage,AppearanceSection,timezone_hint,"Applies to dashboard dates, usage ranges and timestamps. Original UTC data and quota reset instants are unchanged.",,active
+settings.appearance.timezone.system,dashboard,SettingsPage,AppearanceSection,timezone_system,System ({{zone}}),,active
+settings.appearance.timezone.failed,dashboard,SettingsPage,AppearanceSection,timezone_failed,Could not save timezone.,,active

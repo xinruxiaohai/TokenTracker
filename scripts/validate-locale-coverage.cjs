@@ -15,6 +15,7 @@ const REQUIRED_COLUMNS = ["key", "module", "page", "component", "slot", "text"];
 // and model names, protocol abbreviations, or formatting-only labels. Keep
 // this key-based so a newly added English sentence cannot silently pass.
 const SOURCE_IDENTICAL_KEY_ALLOWLIST = [
+  /^dashboard[.]dot_usage[.]title$/, // User-facing product name, not translatable.
   /^landing[.]install[.]command$/,
   /^cli_upgrade[.](global|npx)_command$/,
   /^(landing|share)[.]meta[.]/,

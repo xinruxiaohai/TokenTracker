@@ -1,3 +1,4 @@
+import { getBrowserTimeZone } from "../../../lib/timezone";
 import { Control, GlassTextField } from "../../components/GlassControls.jsx";
 import React, { useMemo, useState } from "react";
 import { Laptop, Monitor, MonitorSmartphone, Pencil, Check, X } from "lucide-react";
@@ -25,7 +26,7 @@ function isCurrentDevice(device, currentDeviceId) {
   return currentDeviceId === device?.id || device?.isCurrent === true;
 }
 
-export function DeviceUsageCard({ devices = [], accountSources = [], currentDeviceId = "", selectedDeviceId = "", onSelectDevice, onRenameDevice }) {
+export function DeviceUsageCard({ devices = [], accountSources = [], currentDeviceId = "", selectedDeviceId = "", onSelectDevice, onRenameDevice, supplement = null }) {
   const { formatTokens, formatTokensTooltip } = useTokenFormat();
   const [editingId, setEditingId] = useState("");
   const [draft, setDraft] = useState("");
@@ -101,6 +102,7 @@ export function DeviceUsageCard({ devices = [], accountSources = [], currentDevi
             {copy("dashboard.device_card.empty")}
           </p>
         </div>
+        {supplement}
       </Card>
     );
   }
@@ -226,7 +228,7 @@ export function DeviceUsageCard({ devices = [], accountSources = [], currentDevi
                           </span>
                         )}
                         {d.imported_at && <span className="shrink-0 whitespace-nowrap text-xs text-oai-gray-500"
-                          title={copy("settings.local_data.snapshot_time", { time: new Date(d.exported_at).toLocaleString() })}>
+                          title={copy("settings.local_data.snapshot_time", { time: new Date(d.exported_at).toLocaleString(undefined, { timeZone: getBrowserTimeZone() || undefined }) })}>
                           {copy("settings.local_data.imported_label")}
                         </span>}
                       </div>
@@ -328,6 +330,7 @@ export function DeviceUsageCard({ devices = [], accountSources = [], currentDevi
           );
         })}
       </div>
+      {supplement}
     </Card>
   );
 }

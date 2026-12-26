@@ -1,4 +1,8 @@
-export function getBrowserTimeZone() {
+// A local display preference. Never use it to rewrite stored UTC logs.
+export const DISPLAY_TIMEZONE_KEY = "tokentracker.display_timezone";
+export const SYSTEM_TIMEZONE = "system";
+
+export function getSystemTimeZone() {
   if (typeof Intl === "undefined" || !Intl.DateTimeFormat) return null;
   try {
     const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -8,9 +12,81 @@ export function getBrowserTimeZone() {
   }
 }
 
+export function getDisplayTimeZonePreference() {
+  try {
+    const value = globalThis.window?.localStorage?.getItem(DISPLAY_TIMEZONE_KEY);
+    if (value && value !== SYSTEM_TIMEZONE) {
+      return new Intl.DateTimeFormat("en", { timeZone: value }).resolvedOptions().timeZone;
+    }
+  } catch { /* invalid or unavailable local storage */ }
+  return SYSTEM_TIMEZONE;
+}
+
+export function setDisplayTimeZonePreference(value: string) {
+  try {
+    const normalized = value === SYSTEM_TIMEZONE ? SYSTEM_TIMEZONE
+      : new Intl.DateTimeFormat("en", { timeZone: value }).resolvedOptions().timeZone;
+    globalThis.window.localStorage.setItem(DISPLAY_TIMEZONE_KEY, normalized);
+    return true;
+  } catch { return false; }
+}
+
+export function getBrowserTimeZone() {
+  const preference = getDisplayTimeZonePreference();
+  return preference === SYSTEM_TIMEZONE ? getSystemTimeZone() : preference;
+}
+
+export function getSupportedDisplayTimeZones() {
+  const intl = Intl as typeof Intl & { supportedValuesOf?: (key: string) => string[] };
+  const available = intl.supportedValuesOf?.("timeZone") || ["America/New_York", "America/Los_Angeles", "Europe/London", "Europe/Berlin", "Asia/Singapore", "Asia/Shanghai", "Asia/Kolkata", "Asia/Tokyo", "Australia/Sydney"];
+  return [...new Set(["UTC", getSystemTimeZone(), getDisplayTimeZonePreference(), ...available].filter((z): z is string => Boolean(z) && z !== SYSTEM_TIMEZONE))].sort();
+}
+
+function zonedClockParts(date: Date, timeZone: string) {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23",
+  }).formatToParts(date);
+  return Object.fromEntries(parts.map(part => [part.type, Number(part.value)]));
+}
+
+export function getZoneOffsetMinutes(date: Date, timeZone: string) {
+  const p = zonedClockParts(date, timeZone);
+  const wall = Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second);
+  return Math.round((wall - Math.floor(date.getTime() / 1000) * 1000) / 60000);
+}
+
+export function shiftDayKey(day: string, days: number) {
+  const date = new Date(day + "T00:00:00Z");
+  date.setUTCDate(date.getUTCDate() + days);
+  return date.toISOString().slice(0, 10);
+}
+
+// Get the beginning of a local calendar day in epoch milliseconds. Searching
+// day keys rather than subtracting today's offset handles DST gap/fold days.
+export function zonedDayStartMs(day: string, timeZone = getBrowserTimeZone() || "UTC") {
+  const nominal = Date.parse(day + "T00:00:00Z");
+  if (!Number.isFinite(nominal)) return NaN;
+  let lo = nominal - 36 * 3600000;
+  let hi = nominal + 36 * 3600000;
+  while (lo < hi) {
+    const mid = Math.floor((lo + hi) / 2);
+    if (getLocalDayKey({ date: new Date(mid), timeZone }) < day) lo = mid + 1;
+    else hi = mid;
+  }
+  return lo;
+}
+
+export function displayDayKey(date = new Date()) {
+  return getLocalDayKey({ date, timeZone: getBrowserTimeZone() || undefined });
+}
+
 export function getBrowserTimeZoneOffsetMinutes(date: any = new Date()) {
   const dt = date instanceof Date ? date : new Date(date);
   if (!Number.isFinite(dt.getTime())) return 0;
+  const timeZone = getBrowserTimeZone();
+  if (timeZone) {
+    try { return getZoneOffsetMinutes(dt, timeZone); } catch { /* system fallback */ }
+  }
   const offset = dt.getTimezoneOffset();
   if (!Number.isFinite(offset)) return 0;
   return -offset;

@@ -15,7 +15,8 @@ import {
 } from "@dnd-kit/sortable";
 import { Shell, Card } from "../../components";
 import { CostAnalysisModal } from "../components/CostAnalysisModal.jsx";
-import { CodexReconciliation } from "../components/CodexReconciliation.jsx";
+import { DotUsageSupplement, dotUsageRange } from "../components/DotUsage.jsx";
+import { CodexReconciliation, useCodexSnapshot } from "../components/CodexReconciliation.jsx";
 import { DataDetails } from "../components/DataDetails.jsx";
 import { StatsPanel } from "../components/StatsPanel.jsx";
 import { WrappedBanner } from "../components/WrappedBanner.jsx";
@@ -215,6 +216,14 @@ export function DashboardView(props) {
     onRightReorder,
   } = props;
 
+  // Never show or fetch account-derived counts in sharing, account-wide or
+  // simulated views. The derived snapshot is not a provider or device record.
+  const showDotUsage = isLocalMode && !accountView && !publicMode && !screenshotMode && !isMockEnabled() &&
+    (!selectedProfile || selectedProfile === "codex") && !selectedDevice;
+  const codexSnapshot = useCodexSnapshot(Boolean(showDotUsage));
+  const dotRange = dotUsageRange(codexSnapshot.result?.days, codexSnapshot.confirmed, usageFrom, usageTo);
+  const dotUsage = showDotUsage ? { snapshot: codexSnapshot, range: dotRange } : null;
+
   // Header 和 Footer 已简化
   const header = null;
   const footer = null;
@@ -229,7 +238,7 @@ export function DashboardView(props) {
     annualReview: Boolean(wrappedHref),
     installCopy: shouldShowInstall,
     activityHeatmap: Boolean(activityHeatmapBlock),
-    deviceUsage: Boolean(deviceUsageBlock),
+    deviceUsage: Boolean(deviceUsageBlock || dotUsage),
     trendMonitor: !screenshotMode,
     qualityPerDollar: !screenshotMode,
     sessionInsights: isLocalMode && !screenshotMode,
@@ -296,7 +305,9 @@ export function DashboardView(props) {
         return <FadeIn delay={delay}>{activityHeatmapBlock}</FadeIn>;
       }
       case "deviceUsage": {
-        return <FadeIn delay={delay}>{deviceUsageBlock}</FadeIn>;
+        return <FadeIn delay={delay}>{dotUsage && React.isValidElement(deviceUsageBlock)
+          ? React.cloneElement(deviceUsageBlock, { supplement: <DotUsageSupplement {...dotUsage} variant="device" /> })
+          : deviceUsageBlock || (dotUsage && <Card><DotUsageSupplement {...dotUsage} variant="device" /></Card>)}</FadeIn>;
       }
       case "trendMonitor": {
         return (
@@ -311,6 +322,7 @@ export function DashboardView(props) {
               zoomConfig={trendZoomConfig}
               yearRows={trendYearRows}
               onSessionDrilldown={onSessionDrilldown}
+              supplement={dotUsage ? <DotUsageSupplement {...dotUsage} variant="trend" /> : null}
             />
           </FadeIn>
         );
@@ -376,6 +388,7 @@ export function DashboardView(props) {
               profileOptions={profileOptions}
               selectedProfile={selectedProfile}
               onProfileChange={onProfileChange}
+              dotUsage={dotUsage}
             />
           </FadeIn>
         );
@@ -416,9 +429,8 @@ export function DashboardView(props) {
               detailsPage={detailsPage}
               setDetailsPage={setDetailsPage}
             />
-            {isLocalMode && !accountView && !publicMode && !screenshotMode && !isMockEnabled() &&
-              (!selectedProfile || selectedProfile === "codex") && (
-              <CodexReconciliation copy={copy} />
+            {dotUsage && (
+              <CodexReconciliation copy={copy} snapshot={codexSnapshot} />
             )}
           </FadeIn>
         );

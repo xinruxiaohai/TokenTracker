@@ -2674,7 +2674,7 @@ function createLocalApiHandler({ queuePath, serverVersion = null, trackerDataDir
         json(res, { error: "Unauthorized" }, 401);
         return true;
       }
-      const { readCodexDays, dailyTotals, localDailyTotalsUtc8 } = require("./codex-reconciliation");
+      const { readCodexDays, dailyTotals, localDailyTotals } = require("./codex-reconciliation");
       try {
         // All callers sharing a read must use its original UTC cutoff, even
         // when the RPC or subsequent queue read crosses midnight.
@@ -2688,7 +2688,14 @@ function createLocalApiHandler({ queuePath, serverVersion = null, trackerDataDir
         else {
           try {
             const rows = await readReconciliationQueueData(qp);
-            json(res, { days: dailyTotals(rows, result.counts, cutoff), localDaysUtc8: localDailyTotalsUtc8(rows, cutoff) });
+            // Accept the user's IANA zone; invalid zones fall back to the
+            // local runtime zone, never silently to a fixed UTC offset.
+            let localTimeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+            const requestedZone = url.searchParams.get("tz");
+            if (requestedZone && requestedZone.length <= 80) {
+              try { localTimeZone = new Intl.DateTimeFormat("en", { timeZone: requestedZone }).resolvedOptions().timeZone; } catch {}
+            }
+            json(res, { days: dailyTotals(rows, result.counts, cutoff), localDays: localDailyTotals(rows, cutoff, localTimeZone), localTimeZone });
           } catch {
             json(res, { error: "localUnavailable" });
           }

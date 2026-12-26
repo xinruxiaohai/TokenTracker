@@ -1,5 +1,6 @@
 import React from "react";
 import { Info, Languages, Monitor, Moon, Sun } from "lucide-react";
+import { getDisplayTimeZonePreference, setDisplayTimeZonePreference, getSupportedDisplayTimeZones, getSystemTimeZone, SYSTEM_TIMEZONE, getBrowserTimeZone } from "../../lib/timezone";
 import { useTheme } from "../../hooks/useTheme.js";
 import { useLocale } from "../../hooks/useLocale.js";
 import { useCurrency } from "../../hooks/useCurrency.js";
@@ -47,7 +48,7 @@ function formatUpdatedAt(ts) {
   try {
     const d = new Date(ts);
     if (Number.isNaN(d.getTime())) return null;
-    return d.toLocaleString();
+    return d.toLocaleString(undefined, { timeZone: getBrowserTimeZone() || undefined });
   } catch {
     return null;
   }
@@ -79,6 +80,27 @@ function LanguageDropdown({ locale, setLocale }) {
         />
       }
     />
+  );
+}
+
+function TimeZoneDropdown() {
+  const [value, setValue] = React.useState(getDisplayTimeZonePreference);
+  const [failed, setFailed] = React.useState(false);
+  const options = React.useMemo(getSupportedDisplayTimeZones, []);
+  return (
+    <div className="flex flex-col gap-1">
+      <select aria-label={copy("settings.appearance.timezone.label")} value={value}
+        className="max-w-52 rounded-lg border border-oai-gray-200 bg-transparent p-2 text-xs dark:border-oai-gray-700"
+        onChange={(event) => {
+          const ok = setDisplayTimeZonePreference(event.target.value);
+          setFailed(!ok);
+          if (ok) setValue(getDisplayTimeZonePreference());
+        }}>
+        <option value={SYSTEM_TIMEZONE}>{copy("settings.appearance.timezone.system", { zone: getSystemTimeZone() || "UTC" })}</option>
+        {options.map(zone => <option key={zone} value={zone}>{zone}</option>)}
+      </select>
+      {failed && <span role="alert" className="text-xs">{copy("settings.appearance.timezone.failed")}</span>}
+    </div>
   );
 }
 
@@ -170,6 +192,11 @@ export function AppearanceSection() {
         label={copy("settings.appearance.language.label")}
         hint={copy("settings.appearance.language.hint")}
         control={<LanguageDropdown locale={locale} setLocale={setLocale} />}
+      />
+      <SettingsRow
+        label={copy("settings.appearance.timezone.label")}
+        hint={copy("settings.appearance.timezone.hint")}
+        control={<TimeZoneDropdown />}
       />
       <SettingsRow
         label={copy("settings.appearance.currency.label")}
