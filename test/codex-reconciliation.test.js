@@ -133,6 +133,11 @@ test("reconciliation does not compare a partially parsed or stale local queue", 
   // A clean replacement must recover and a subsequent failed read may not reuse it.
   fs.writeFileSync(queuePath, full);
   assert.deepEqual((await read()).days, [{ day: "2026-06-18", complete: true, official: 200, local: 200 }]);
+  const imported = JSON.stringify({ source: "codex", model: "synthetic", hour_start: "2026-06-18T09:00:00Z", total_tokens: 999, _ttsync: true }) + "\n";
+  for (const content of [full + imported, imported + full]) {
+    fs.writeFileSync(queuePath, content);
+    assert.deepEqual((await read()).days, [{ day: "2026-06-18", complete: true, official: 200, invalidLocal: true, local: 200 }]);
+  }
   fs.renameSync(queuePath, queuePath + ".saved");
   fs.mkdirSync(queuePath);
   assert.deepEqual(await read(), { error: "localUnavailable" });
@@ -196,6 +201,7 @@ test("only this device's own codex rows count as local; sync imports and device-
   ];
   const [day] = dailyTotals(rows, new Map([["2026-06-18", 100]]), new Date("2026-06-19T00:00:00Z"));
   assert.equal(day.local, 10);
+  assert.equal(day.invalidLocal, true);
 });
 
 test("missing or invalid official buckets keep local dates visible and disable comparison", async (t) => {

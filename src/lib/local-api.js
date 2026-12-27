@@ -388,7 +388,15 @@ function parseUsageQueueRow(row) {
 
 const readQueueData = createAsyncQueueReader({ label: "readQueueData", parseRow: parseUsageQueueRow });
 const readReconciliationQueueData = createAsyncQueueReader({
-  label: "readReconciliationQueueData", parseRow: parseUsageQueueRow, strict: true,
+  label: "readReconciliationQueueData", strict: true,
+  parseRow(row) {
+    const entry = parseUsageQueueRow(row);
+    if (!entry || entry.row.source !== "codex") return entry;
+    // Never let an imported snapshot overwrite a known local bucket before
+    // provenance checks. Ambiguous days are shown but cannot be compared.
+    const known = require("./codex-reconciliation").isLocalCodexRow(entry.row);
+    return { ...entry, key: entry.key + (known ? "|local" : "|unattributed") };
+  },
 });
 
 function rowDayKey(row, timeZoneContext) {

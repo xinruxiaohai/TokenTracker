@@ -2532,7 +2532,7 @@ dashboard.codex_compare.noLocal,dashboard,DashboardPage,CodexReconciliation,noLo
 dashboard.codex_compare.unverified,dashboard,DashboardPage,CodexReconciliation,unverified,"Account unverified",,active
 dashboard.codex_compare.aligned,dashboard,DashboardPage,CodexReconciliation,aligned,"Within 1%",,active
 dashboard.codex_compare.mismatch,dashboard,DashboardPage,CodexReconciliation,mismatch,"Over 1%",,active
-dashboard.codex_compare.invalid,dashboard,DashboardPage,CodexReconciliation,invalid,"Invalid local count",,active
+dashboard.codex_compare.invalid,dashboard,DashboardPage,CodexReconciliation,invalid,Local data invalid or provenance uncertain,,active
 dashboard.codex_compare.officialMissing,dashboard,DashboardPage,CodexReconciliation,officialMissing,"Account daily data is missing; showing local records only and disabling comparison and estimates.",,active
 dashboard.codex_compare.officialInvalid,dashboard,DashboardPage,CodexReconciliation,officialInvalid,"Account daily data is invalid; comparison and estimates are disabled.",,active
 dashboard.codex_compare.zeroOfficial,dashboard,DashboardPage,CodexReconciliation,zeroOfficial,"Account total is zero",,active
@@ -2555,7 +2555,7 @@ dashboard.dot_usage.retry,dashboard,DashboardPage,DotUsage,retry,Retry,,active
 dashboard.dot_usage.load,dashboard,DashboardPage,DotUsage,load,Read account usage,,active
 dashboard.dot_usage.note,dashboard,DashboardPage,DotUsage,note,"Positive confirmed account-minus-local residuals are only estimates, not measured dot use. Other clients or counting differences may contribute. Where comparison is unavailable, the account count is only a ceiling for the snapshot. Excluded from real totals, cost and shares.",,active
 dashboard.dot_usage.partial,dashboard,DashboardPage,DotUsage,partial,Partial UTC day; account ceiling,,active
-dashboard.dot_usage.invalid,dashboard,DashboardPage,DotUsage,invalid,Invalid local count; account ceiling,,active
+dashboard.dot_usage.invalid,dashboard,DashboardPage,DotUsage,invalid,Local data invalid or provenance uncertain; account ceiling,,active
 dashboard.dot_usage.missing,dashboard,DashboardPage,DotUsage,missing,No local records; account ceiling,,active
 dashboard.dot_usage.unconfirmed,dashboard,DashboardPage,DotUsage,unconfirmed,Account not confirmed; account ceiling,,active
 dashboard.dot_usage.trend,dashboard,DashboardPage,DotUsage,trend,dot · daily UTC estimate,,active

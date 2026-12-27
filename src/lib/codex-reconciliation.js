@@ -132,8 +132,9 @@ function isLocalCodexRow(row) {
 }
 function localDayMap(rows, dateKey) {
   const local = new Map();
+  const uncertain = new Set();
   for (const row of rows) {
-    if (!isLocalCodexRow(row)) continue;
+    if (!row || row.source !== "codex") continue;
     // Match the upload worker's UTC default for zone-less hour_start values;
     // Date.parse alone would interpret them in the host's local timezone.
     const utc = uploadTimestamp(row.hour_start);
@@ -141,22 +142,23 @@ function localDayMap(rows, dateKey) {
     if (!Number.isFinite(stamp)) throw new Error("Invalid Codex bucket time");
     // UI-only regrouping: offset the timestamp, not the token count.
     const day = dateKey(stamp);
+    if (!isLocalCodexRow(row)) { uncertain.add(day); continue; }
     const total = (local.get(day) ?? 0) + row.total_tokens;
     local.set(day, Number.isSafeInteger(row.total_tokens) && row.total_tokens >= 0 &&
       Number.isSafeInteger(total) ? total : NaN);
   }
-  return local;
+  return { counts: local, uncertain };
 }
-function localValue(local, day) {
+function localValue({ counts, uncertain }, day) {
   return {
-    ...(local.has(day) && !Number.isFinite(local.get(day)) ? { invalidLocal: true } : {}),
-    local: Number.isFinite(local.get(day)) ? local.get(day) : null,
+    ...(uncertain.has(day) || (counts.has(day) && !Number.isFinite(counts.get(day))) ? { invalidLocal: true } : {}),
+    local: Number.isFinite(counts.get(day)) ? counts.get(day) : null,
   };
 }
 function dailyTotals(rows, counts, now = new Date()) {
   const today = dayKey(now.getTime(), 0);
   const local = localDayMap(rows, stamp => dayKey(stamp, 0));
-  const dates = new Set([...counts.keys(), ...local.keys()]);
+  const dates = new Set([...counts.keys(), ...local.counts.keys(), ...local.uncertain]);
   return [...dates].sort().reverse().map((day) => ({
     day,
     complete: day < today,
@@ -174,9 +176,9 @@ function localDailyTotals(rows, now = new Date(), timeZone = Intl.DateTimeFormat
   const today = dateKey(now.getTime());
   const local = localDayMap(rows, dateKey);
   // Official counts remain in UTC. Only local half-hour rows are regrouped.
-  return [...local.keys()].sort().reverse().map(day => ({
+  return [...new Set([...local.counts.keys(), ...local.uncertain])].sort().reverse().map(day => ({
     day, complete: day < today, ...localValue(local, day),
   }));
 }
 
-module.exports = { readCodexDays, dailyTotals, localDailyTotals, findWindowsDesktopCodex };
+module.exports = { readCodexDays, dailyTotals, localDailyTotals, findWindowsDesktopCodex, isLocalCodexRow };
