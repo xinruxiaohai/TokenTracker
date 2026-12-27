@@ -1,7 +1,10 @@
 {
   "dashboard.codex_compare.localUnavailable": "本機用量紀錄不可用或不完整，請同步後重試。",
   "dashboard.codex_compare.invalid": "本機計數無效",
-  "dashboard.codex_compare.title": "Codex 權杖 · UTC",
+  "dashboard.codex_compare.officialMissing": "帳戶每日資料缺失；僅顯示本機紀錄，差額與估算已停用。",
+  "dashboard.codex_compare.officialInvalid": "帳戶每日資料無效；差額與估算已停用。",
+  "dashboard.codex_compare.zeroOfficial": "帳戶總量為零",
+  "dashboard.codex_compare.title": "Codex Token · UTC",
   "dashboard.codex_compare.load": "讀取帳戶用量",
   "dashboard.codex_compare.loading": "載入中…",
   "dashboard.codex_compare.note": "包含本機所有日期。差額無法歸因到特定裝置或用戶端，資料僅在本機顯示。",

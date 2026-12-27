@@ -107,6 +107,8 @@ export function DotUsageDetails({ snapshot, range }) {
       <p className="my-2 text-xs opacity-75">{t("note")}</p>
       <RangeText range={range} />
       {snapshot.result?.error && <p role="status" className="text-xs">{copy(`dashboard.codex_compare.${snapshot.result.error}`)}</p>}
+      {snapshot.result?.officialState === "missing" && <p role="status" className="text-xs">{copy("dashboard.codex_compare.officialMissing")}</p>}
+      {snapshot.result?.officialState === "invalid" && <p role="status" className="text-xs">{copy("dashboard.codex_compare.officialInvalid")}</p>}
       {snapshot.result?.days && (
         <>
           <label className="my-2 flex items-start gap-2 text-xs">
@@ -153,6 +155,8 @@ export function DotUsageSupplement({ snapshot, range, variant }) {
       </div>
       <RangeText range={range} />
       {snapshot.result?.error && <p className="text-xs opacity-70">{copy(`dashboard.codex_compare.${snapshot.result.error}`)}</p>}
+      {snapshot.result?.officialState === "missing" && <p className="text-xs opacity-70">{copy("dashboard.codex_compare.officialMissing")}</p>}
+      {snapshot.result?.officialState === "invalid" && <p className="text-xs opacity-70">{copy("dashboard.codex_compare.officialInvalid")}</p>}
       {snapshot.result?.days && (
         <>
           <DotUsageNumbers range={range} compact />

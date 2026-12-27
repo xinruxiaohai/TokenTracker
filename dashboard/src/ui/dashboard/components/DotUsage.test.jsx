@@ -51,7 +51,25 @@ it("does not invent a device row or hourly point",()=>{
   const snapshot={result:{days},confirmed:true,setConfirmed:vi.fn(),loading:false,load:vi.fn()};
   const range=dotUsageRange(days,true,"2026-12-24","2026-12-25","UTC");
   const v=render(<DotUsageSupplement snapshot={snapshot} range={range} variant="device"/>);
-  expect(screen.queryByText("2026-12-24")).toBeNull();
+  { expect(screen.queryByText("2026-12-24")).toBeNull(); }
   v.rerender(<DotUsageSupplement snapshot={snapshot} range={range} variant="trend"/>);
   expect(screen.getByText("2026-12-24")).toBeTruthy();
+});
+
+it("does not estimate when official days are missing or explicitly zero", () => {
+  const rows = [
+    { day: "2026-12-24", official: null, local: 10, complete: true },
+    { day: "2026-12-25", official: 0, local: 10, complete: true },
+    { day: "2026-12-26", official: 100, local: 10, complete: true },
+  ];
+  const range = dotUsageRange(rows, true, "2026-12-24", "2026-12-26", "UTC");
+  expect(range.residualDays).toBe(1);
+  expect(range.residual).toBe(90);
+  expect(range.rows.map(r => r.day)).toEqual(["2026-12-26"]);
+});
+
+it("shows the official data state without estimating", () => {
+  const snapshot = { result: { days: [], officialState: "invalid" }, confirmed: false, setConfirmed: vi.fn(), loading: false, load: vi.fn() };
+  render(<DotUsageDetails snapshot={snapshot} range={null} />);
+  expect(screen.getByText("dashboard.codex_compare.officialInvalid")).toBeTruthy();
 });

@@ -2695,7 +2695,13 @@ function createLocalApiHandler({ queuePath, serverVersion = null, trackerDataDir
             if (requestedZone && requestedZone.length <= 80) {
               try { localTimeZone = new Intl.DateTimeFormat("en", { timeZone: requestedZone }).resolvedOptions().timeZone; } catch {}
             }
-            json(res, { days: dailyTotals(rows, result.counts, cutoff), localDays: localDailyTotals(rows, cutoff, localTimeZone), localTimeZone });
+            const officialState = result.officialState || "ok";
+            json(res, {
+              days: dailyTotals(rows, officialState === "ok" ? result.counts : new Map(), cutoff),
+              localDays: localDailyTotals(rows, cutoff, localTimeZone),
+              localTimeZone,
+              officialState,
+            });
           } catch {
             json(res, { error: "localUnavailable" });
           }

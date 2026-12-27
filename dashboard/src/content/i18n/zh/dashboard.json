@@ -1,7 +1,10 @@
 {
   "dashboard.codex_compare.localUnavailable": "本机用量记录不可用或不完整，请同步后重试。",
   "dashboard.codex_compare.invalid": "本机计数无效",
-  "dashboard.codex_compare.title": "Codex 令牌 · UTC",
+  "dashboard.codex_compare.officialMissing": "账户每日数据缺失；仅显示本机记录，差额与估算已禁用。",
+  "dashboard.codex_compare.officialInvalid": "账户每日数据无效；差额与估算已禁用。",
+  "dashboard.codex_compare.zeroOfficial": "账户总量为零",
+  "dashboard.codex_compare.title": "Codex Token · UTC",
   "dashboard.codex_compare.load": "读取账户用量",
   "dashboard.codex_compare.loading": "加载中…",
   "dashboard.codex_compare.note": "包含本机所有日期。差额无法归因到具体设备或客户端，数据仅在本地展示。",

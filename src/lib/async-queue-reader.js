@@ -39,6 +39,11 @@ function createAsyncQueueReader({ parseRow, label, maxEntries = 4, strict = fals
       // Stat the opened file, rather than a path which can be atomically replaced
       // between stat and open. Its signature always describes the bytes we read.
       const stat = await file.stat({ bigint: true });
+      // A directory or other non-regular entry can open successfully on some
+      // platforms (notably Windows) and report size 0. Strict reconciliation
+      // must report an explicit read failure instead of treating it as an
+      // empty queue or replacing the cached snapshot with no rows.
+      if (strict && !stat.isFile()) throw new Error("Local queue is not a regular file");
       const nextSignature = signature(stat);
       const identity = `${stat.dev}:${stat.ino}`;
       const size = Number(stat.size);

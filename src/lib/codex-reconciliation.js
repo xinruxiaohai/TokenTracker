@@ -4,6 +4,7 @@ const { spawn } = require("node:child_process");
 const path = require("node:path");
 const fs = require("node:fs");
 const { commonGlobalBinDirectories, resolvedCliEnvironment, statBinaryInDirs } = require("./command-runner");
+const { uploadTimestamp } = require("./upload-queue");
 
 // Windows ChatGPT/Codex desktop also installs a versioned CLI cache that is
 // not necessarily on PATH. Only inspect that app's known directory.
@@ -92,13 +93,21 @@ function readCodexDays({ command = codexCommand(), launch = spawn, timeout = 100
           continue;
         }
         const days = msg.result.dailyUsageBuckets;
-        if (!Array.isArray(days) || !days.length) return fail();
+        // Missing/empty buckets are not an RPC failure: local dates must stay
+        // visible while comparison and dot estimates are disabled. Malformed
+        // buckets are reported as invalid, never silently treated as missing.
+        if (days == null || (Array.isArray(days) && days.length === 0)) {
+          return finish({ counts: new Map(), officialState: "missing" });
+        }
+        if (!Array.isArray(days)) return finish({ counts: new Map(), officialState: "invalid" });
         const counts = new Map();
         for (const day of days) {
           const { startDate, tokens } = day || {};
           if (typeof startDate !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(startDate) ||
               !Number.isFinite(Date.parse(startDate)) || new Date(startDate).toISOString().slice(0, 10) !== startDate ||
-              !Number.isSafeInteger(tokens) || tokens < 0 || counts.has(startDate)) return fail();
+              !Number.isSafeInteger(tokens) || tokens < 0 || counts.has(startDate)) {
+            return finish({ counts: new Map(), officialState: "invalid" });
+          }
           counts.set(startDate, tokens);
         }
         return finish({ counts });
@@ -112,11 +121,23 @@ function readCodexDays({ command = codexCommand(), launch = spawn, timeout = 100
 function dayKey(timestamp, offsetMinutes) {
   return new Date(timestamp + offsetMinutes * 60000).toISOString().slice(0, 10);
 }
+// Only rows known to belong to this device's own Codex usage count as local.
+// Legacy sync imports (_ttsync) and rows carrying a foreign/unknown device
+// marker are excluded instead of being attributed to this device or to dot.
+function isLocalCodexRow(row) {
+  return Boolean(row) && row.source === "codex" &&
+    !Object.hasOwn(row, "_ttsync") &&
+    !Object.hasOwn(row, "device_id") &&
+    !Object.hasOwn(row, "machine_id");
+}
 function localDayMap(rows, dateKey) {
   const local = new Map();
   for (const row of rows) {
-    if (row.source !== "codex") continue;
-    const stamp = Date.parse(row.hour_start);
+    if (!isLocalCodexRow(row)) continue;
+    // Match the upload worker's UTC default for zone-less hour_start values;
+    // Date.parse alone would interpret them in the host's local timezone.
+    const utc = uploadTimestamp(row.hour_start);
+    const stamp = utc === null ? NaN : Date.parse(utc);
     if (!Number.isFinite(stamp)) throw new Error("Invalid Codex bucket time");
     // UI-only regrouping: offset the timestamp, not the token count.
     const day = dateKey(stamp);

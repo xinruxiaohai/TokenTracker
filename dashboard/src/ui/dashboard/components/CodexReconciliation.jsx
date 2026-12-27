@@ -1,10 +1,11 @@
 import React, { useEffect, useRef, useState } from "react";
 import { getBrowserTimeZone } from "../../../lib/timezone";
-import { getLocalApiAuthHeaders } from "../../../lib/local-api-auth";
+import { clearLocalApiAuthToken, getLocalApiAuthHeaders } from "../../../lib/local-api-auth";
 
 export function compareDay({ local, official, complete, invalidLocal }, confirmed) {
   if (!complete) return { state: "incomplete" };
-  if (official == null || official === 0) return { state: "noOfficial" };
+  if (official == null) return { state: "noOfficial" };
+  if (official === 0) return { state: "zeroOfficial" };
   if (invalidLocal) return { state: "invalid" };
   if (local == null) return { state: "noLocal" };
   if (!confirmed) return { state: "unverified" };
@@ -43,15 +44,29 @@ export function useCodexSnapshot(enabled = true) {
     setLoading(true);
     try {
       const zone = getBrowserTimeZone();
-      const response = await fetch(zone ? `/api/codex-reconciliation?tz=${encodeURIComponent(zone)}` : "/api/codex-reconciliation", {
+      const url = zone ? `/api/codex-reconciliation?tz=${encodeURIComponent(zone)}` : "/api/codex-reconciliation";
+      const send = async () => fetch(url, {
         method: "POST",
         headers: await getLocalApiAuthHeaders(),
         cache: "no-store",
       });
+      let response = await send();
+      // A restarted local server issues a fresh local token. Refresh once and
+      // retry a single time; never loop or expose the token.
+      if (response.status === 401) {
+        clearLocalApiAuthToken();
+        response = await send();
+      }
       if (!response.ok) throw new Error();
       const data = await response.json();
       if (!current()) return;
-      if (Array.isArray(data.days)) setResult({ days: data.days, localDays: Array.isArray(data.localDays) ? data.localDays : null, localTimeZone: data.localTimeZone || zone });
+      if (Array.isArray(data.days)) setResult({
+        days: data.days,
+        localDays: Array.isArray(data.localDays) ? data.localDays : null,
+        localTimeZone: data.localTimeZone || zone,
+        officialState: data.officialState || "ok",
+        error: data.error || null,
+      });
       else setResult({ error: ["missing", "timeout", "localUnavailable"].includes(data.error) ? data.error : "unavailable" });
     } catch {
       if (current()) setResult({ error: "unavailable" });
@@ -80,6 +95,8 @@ export function CodexReconciliation({ copy, snapshot }) {
       </div>
       <p className="mt-1 text-xs opacity-75">{t("note")}</p>
       {result?.error && <p className="mt-2" role="status">{t(result.error)}</p>}
+      {result?.officialState === "missing" && <p className="mt-2" role="status">{t("officialMissing")}</p>}
+      {result?.officialState === "invalid" && <p className="mt-2" role="status">{t("officialInvalid")}</p>}
       {result?.days && (
         <>
           <label className="my-3 flex items-center gap-2">

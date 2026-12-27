@@ -2533,6 +2533,9 @@ dashboard.codex_compare.unverified,dashboard,DashboardPage,CodexReconciliation,u
 dashboard.codex_compare.aligned,dashboard,DashboardPage,CodexReconciliation,aligned,"Within 1%",,active
 dashboard.codex_compare.mismatch,dashboard,DashboardPage,CodexReconciliation,mismatch,"Over 1%",,active
 dashboard.codex_compare.invalid,dashboard,DashboardPage,CodexReconciliation,invalid,"Invalid local count",,active
+dashboard.codex_compare.officialMissing,dashboard,DashboardPage,CodexReconciliation,officialMissing,"Account daily data is missing; showing local records only and disabling comparison and estimates.",,active
+dashboard.codex_compare.officialInvalid,dashboard,DashboardPage,CodexReconciliation,officialInvalid,"Account daily data is invalid; comparison and estimates are disabled.",,active
+dashboard.codex_compare.zeroOfficial,dashboard,DashboardPage,CodexReconciliation,zeroOfficial,"Account total is zero",,active
 dashboard.codex_compare.localUnavailable,dashboard,DashboardPage,CodexReconciliation,localUnavailable,"Local usage records are unavailable or incomplete. Sync and retry.",,active
 dashboard.codex_compare.displayZone,dashboard,DashboardPage,CodexReconciliation,displayZone,Date basis,,active
 dashboard.codex_compare.utcCompare,dashboard,DashboardPage,CodexReconciliation,utcCompare,UTC+0 · Account comparison,,active
