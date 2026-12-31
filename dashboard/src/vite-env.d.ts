@@ -1,4 +1,5 @@
 interface ImportMetaEnv {
+  readonly VITE_FX_CACHE_URL?: string;
   readonly DEV: boolean;
   readonly VITE_APP_VERSION?: string;
   readonly APP_VERSION?: string;

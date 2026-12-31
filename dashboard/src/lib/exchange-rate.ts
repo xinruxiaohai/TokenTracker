@@ -1,98 +1,66 @@
 import { isValidRate, SUPPORTED_CURRENCY_CODES } from "./currency";
 
-// ExchangeRate-API open access daily reference feed. No API key required.
-// (CloudFront-fronted). Failure is graceful — callers fall back to the
-// cached or bundled-default rates so an offline / blocked network never
-// breaks the UI.
-export const EXCHANGE_RATE_API_URL = "https://open.er-api.com/v6/latest/USD";
-
+// The B build reads an operator-selected public cache of unmodified ECB XML.
+// No endpoint is enabled by default: a service must be explicitly hosted.
+export const EXCHANGE_RATE_API_URL = import.meta.env.VITE_FX_CACHE_URL || "";
 export const EXCHANGE_RATE_TTL_MS = 24 * 60 * 60 * 1000;
 export const EXCHANGE_RATE_FETCH_TIMEOUT_MS = 5000;
 export const EXCHANGE_RATE_MIN_REFRESH_MS = 60 * 60 * 1000;
-export const EXCHANGE_RATE_ATTRIBUTION_URL = "https://www.exchangerate-api.com";
-export const EXCHANGE_RATE_LAST_ATTEMPT_STORAGE_KEY = "tokentracker-exchange-rate-last-attempt";
+export const EXCHANGE_RATE_ATTRIBUTION_URL = "https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html";
+export const EXCHANGE_RATE_LAST_ATTEMPT_STORAGE_KEY = "tokentracker-ecb-rate-last-attempt";
 
 export function canRefreshRates(lastAttempt: number | null, now = Date.now()): boolean {
   return !lastAttempt || !Number.isFinite(lastAttempt) || lastAttempt > now || now - lastAttempt >= EXCHANGE_RATE_MIN_REFRESH_MS;
 }
-
-export function rateRefreshDue(sourceUpdatedAt: number | null, nextUpdateAt: number | null, now = Date.now()): boolean {
+// sourceUpdatedAt is an internal UTC-normalized *date* sorting key in B,
+// not a timestamp of publication. No source time of day is available.
+export function rateRefreshDue(sourceUpdatedAt: number | null, _nextUpdateAt: number | null, now = Date.now()): boolean {
   if (!sourceUpdatedAt || !Number.isFinite(sourceUpdatedAt) || sourceUpdatedAt > now) return true;
-  return now >= (nextUpdateAt && nextUpdateAt > sourceUpdatedAt ? Math.min(nextUpdateAt, sourceUpdatedAt + 48 * EXCHANGE_RATE_MIN_REFRESH_MS) : sourceUpdatedAt + EXCHANGE_RATE_TTL_MS);
+  return now >= sourceUpdatedAt + EXCHANGE_RATE_TTL_MS;
 }
-
-function parseProviderTimestamp(value: unknown): number | null {
-  if (typeof value !== "number" || !Number.isSafeInteger(value) || value <= 0) return null;
-  const ms = value * 1000;
-  return Number.isSafeInteger(ms) && ms < 8640000000000000 ? ms : null;
-}
-
 export interface FetchedRates {
-  rates: Record<string, number>;
-  fetchedAt: number;
-  sourceUpdatedAt: number | null;
-  nextUpdateAt: number | null;
+  rates: Record<string,number>;
+  fetchedAt:number;
+  sourceUpdatedAt:number | null;
+  nextUpdateAt:number | null;
 }
-
-export function shouldRefetch(
-  fetchedAt: number | null | undefined,
-  ttlMs: number = EXCHANGE_RATE_TTL_MS,
-  now: number = Date.now(),
-): boolean {
-  if (!fetchedAt || !Number.isFinite(fetchedAt)) return true;
-  return now - fetchedAt > ttlMs;
+export function shouldRefetch(fetchedAt: number | null | undefined, ttlMs = EXCHANGE_RATE_TTL_MS, now = Date.now()):boolean {
+  return !fetchedAt || !Number.isFinite(fetchedAt) || now-fetchedAt>ttlMs;
 }
-
-interface FetchOptions {
-  timeoutMs?: number;
-  fetchImpl?: typeof fetch;
-  url?: string;
-  codes?: readonly string[];
-}
-
-export async function fetchUsdRates(opts: FetchOptions = {}): Promise<FetchedRates> {
-  const {
-    timeoutMs = EXCHANGE_RATE_FETCH_TIMEOUT_MS,
-    fetchImpl,
-    url = EXCHANGE_RATE_API_URL,
-    codes = SUPPORTED_CURRENCY_CODES,
-  } = opts;
-
-  const f = fetchImpl ?? (typeof fetch !== "undefined" ? fetch : null);
-  if (!f) throw new Error("fetch is not available");
-
-  const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
-  const timer = controller
-    ? setTimeout(() => controller.abort(), timeoutMs)
-    : null;
-
-  try {
-    const res = await f(url, { credentials: "omit", referrerPolicy: "no-referrer", ...(controller ? { signal: controller.signal } : {}) });
-    if (!res || !res.ok) {
-      throw new Error(`exchange rate fetch failed: ${res?.status ?? "no-response"}`);
-    }
-    const data = await res.json();
-    if ((data?.result && data.result !== "success") || (data?.base_code && data.base_code !== "USD")) throw new Error("invalid USD rate response");
-    const apiRates = data?.rates;
-    if (!apiRates || typeof apiRates !== "object") {
-      throw new Error("exchange rate response missing rates");
-    }
-    const picked: Record<string, number> = { USD: 1 };
-    for (const code of codes) {
-      if (code === "USD") continue;
-      const v = (apiRates as any)[code];
-      if (isValidRate(v)) picked[code] = v;
-    }
-    if (Object.keys(picked).length <= 1) {
-      throw new Error("no supported currency rates in response");
-    }
-    const fetchedAt = Date.now();
-    const candidateUpdatedAt = parseProviderTimestamp(data?.time_last_update_unix);
-    const sourceUpdatedAt = candidateUpdatedAt != null && candidateUpdatedAt <= fetchedAt ? candidateUpdatedAt : null;
-    const candidateNext = parseProviderTimestamp(data?.time_next_update_unix);
-    const nextUpdateAt = sourceUpdatedAt != null && candidateNext != null && candidateNext > sourceUpdatedAt && candidateNext <= sourceUpdatedAt + 48 * EXCHANGE_RATE_MIN_REFRESH_MS ? candidateNext : null;
-    return { rates: picked, fetchedAt, sourceUpdatedAt, nextUpdateAt };
-  } finally {
-    if (timer) clearTimeout(timer);
+interface FetchOptions {timeoutMs?:number;fetchImpl?:typeof fetch;url?:string;codes?:readonly string[];}
+export function parseEcbRates(text: string, codes:readonly string[]=SUPPORTED_CURRENCY_CODES, now=Date.now()):FetchedRates {
+  if (text.length>65536 || /<!DOCTYPE|<!ENTITY/i.test(text)) throw Error("invalid ECB XML");
+  const doc=new DOMParser().parseFromString(text,"application/xml");
+  if(doc.getElementsByTagName("parsererror").length)throw Error("invalid ECB XML");
+  const ns="http://www.ecb.int/vocabulary/2002-08-01/eurofxref";
+  const sender=doc.getElementsByTagNameNS("http://www.gesmes.org/xml/2002-08-01","name");
+  if(sender.length!==1 || sender[0].textContent!=="European Central Bank")throw Error("invalid ECB source");
+  const days=Array.from(doc.getElementsByTagNameNS(ns,"Cube")).filter(e=>e.hasAttribute("time"));
+  if(days.length!==1)throw Error("invalid ECB observation");
+  const date=days[0].getAttribute("time")||"", t=Date.parse(date);
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!Number.isFinite(t)||new Date(t).toISOString().slice(0,10)!==date||t>now)throw Error("invalid ECB reference date");
+  const eur:Record<string,number>={EUR:1};
+  for(const el of Array.from(days[0].children)){
+    if(el.namespaceURI!==ns||el.localName!=="Cube")throw Error("invalid ECB row");
+    const code=el.getAttribute("currency")||"", raw=el.getAttribute("rate")||"", rate=Number(raw);
+    if(!/^[A-Z]{3}$/.test(code)||!/^\d+(?:\.\d+)?$/.test(raw)||!isValidRate(rate)||Object.hasOwn(eur,code))throw Error("invalid ECB rate");
+    eur[code]=rate;
   }
+  const usd=eur.USD;if(!isValidRate(usd))throw Error("missing ECB USD rate");
+  const rates:Record<string,number>={USD:1};
+  for(const code of codes){if(code!=="USD"&&isValidRate(eur[code])){const rate=eur[code]/usd;if(isValidRate(rate))rates[code]=rate;}}
+  if(Object.keys(rates).length<2)throw Error("missing supported rates");
+  return {rates,fetchedAt:now,sourceUpdatedAt:t,nextUpdateAt:null};
+}
+export async function fetchUsdRates({ timeoutMs=EXCHANGE_RATE_FETCH_TIMEOUT_MS, fetchImpl=fetch, url=EXCHANGE_RATE_API_URL, codes=SUPPORTED_CURRENCY_CODES }:FetchOptions={}):Promise<FetchedRates>{
+  if(!url)throw Error("operator ECB cache not configured");
+  const endpoint=new URL(url);
+  if(endpoint.protocol!=="https:" && !(endpoint.protocol==="http:" && endpoint.hostname==="127.0.0.1"))throw Error("invalid ECB cache URL");
+  if(endpoint.username||endpoint.password||endpoint.search||endpoint.hash)throw Error("invalid ECB cache URL");
+  const controller=new AbortController(), timer=setTimeout(()=>controller.abort(),timeoutMs);
+  try {
+    const res=await fetchImpl(endpoint.href,{credentials:"omit",referrerPolicy:"no-referrer",redirect:"error",signal:controller.signal});
+    if(!res.ok)throw Error("ECB cache unavailable");
+    return parseEcbRates(await res.text(),codes);
+  } finally { clearTimeout(timer); }
 }

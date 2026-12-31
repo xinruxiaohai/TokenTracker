@@ -81,12 +81,12 @@ function CurrencyDropdown({ currency, setCurrency }) {
   );
 }
 
-function CurrencyHint({ currency, rate, rateFreshness, rateSourceUpdatedAt, refreshRates, refreshing, refreshFailed, refreshAvailable }) {
+function CurrencyHint({ currency, rate, rateFreshness, rateSourceUpdatedAt, rateEndpointConfigured, refreshRates, refreshing, refreshFailed, refreshAvailable }) {
   if (currency === CURRENCY_USD) {
     return <>{copy("settings.appearance.currency.hint")}</>;
   }
   const valid = rateSourceUpdatedAt && Number.isFinite(new Date(rateSourceUpdatedAt).getTime());
-  const published = valid ? new Date(rateSourceUpdatedAt).toISOString().slice(0, 16).replace("T", " ") + " UTC" : null;
+  const published = valid ? new Date(rateSourceUpdatedAt).toISOString().slice(0, 10) : null;
   const labels = {
     current: copy("settings.appearance.currency.daily"),
     stale: copy("settings.appearance.currency.cached_stale"),
@@ -99,7 +99,7 @@ function CurrencyHint({ currency, rate, rateFreshness, rateSourceUpdatedAt, refr
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
         <span className="font-medium tabular-nums text-oai-gray-700 dark:text-oai-gray-300" data-testid="currency-rate-value">{`1 USD = ${rate.toFixed(4)} ${currency}`}</span>
         <span data-testid="currency-rate-freshness" className={rateFreshness === "current" ? "text-oai-gray-500 dark:text-oai-gray-400" : "text-amber-700 dark:text-amber-400"}>{stateLabel}</span>
-        <button type="button" disabled={!refreshAvailable || refreshing} onClick={refreshRates} title={!refreshAvailable && !refreshing ? copy("settings.appearance.currency.cooldown") : undefined}
+        <button type="button" disabled={!refreshAvailable || refreshing} onClick={refreshRates} title={rateEndpointConfigured === false ? copy("settings.appearance.currency.cache_not_configured") : !refreshAvailable && !refreshing ? copy("settings.appearance.currency.cooldown") : undefined}
           className="inline-flex items-center gap-1 rounded-md border border-oai-gray-200 px-2 py-0.5 font-medium hover:bg-oai-gray-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-oai-gray-700 dark:hover:bg-oai-gray-800">
           <RefreshCw aria-hidden="true" className={refreshing ? "h-3 w-3 animate-spin motion-reduce:animate-none" : "h-3 w-3"} />
           {refreshing ? copy("settings.appearance.currency.refreshing") : copy("settings.appearance.currency.refresh")}
@@ -107,8 +107,9 @@ function CurrencyHint({ currency, rate, rateFreshness, rateSourceUpdatedAt, refr
       </div>
       <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 leading-5">
         {published && <span data-testid="currency-rate-publication">{copy("settings.appearance.currency.publication", { when: published })}</span>}
+        {rateEndpointConfigured === false && <span role="status">{copy("settings.appearance.currency.cache_not_configured")}</span>}
         {refreshFailed && <span role="status">{copy("settings.appearance.currency.refresh_failed")}</span>}
-        <a href="https://www.exchangerate-api.com" target="_blank" rel="noopener noreferrer" className="underline decoration-oai-gray-300 underline-offset-2 hover:text-oai-gray-900 dark:hover:text-oai-gray-100">{copy("settings.appearance.currency.attribution")}</a>
+        <a href="https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html" target="_blank" rel="noopener noreferrer" className="underline decoration-oai-gray-300 underline-offset-2 hover:text-oai-gray-900 dark:hover:text-oai-gray-100">{copy("settings.appearance.currency.attribution")}</a>
       </div>
     </div>
   );
@@ -118,7 +119,7 @@ export function AppearanceSection() {
   const controls = useAppearance();
   const { theme, setTheme } = useTheme();
   const { locale, setLocale } = useLocale();
-  const { currency, rate, rateFreshness, rateSourceUpdatedAt, refreshRates, refreshing, refreshFailed, refreshAvailable, setCurrency } = useCurrency();
+  const { currency, rate, rateFreshness, rateSourceUpdatedAt, rateEndpointConfigured, refreshRates, refreshing, refreshFailed, refreshAvailable, setCurrency } = useCurrency();
   const {
     mode: tokenFormatMode,
     setMode: setTokenFormatMode,
@@ -174,6 +175,7 @@ export function AppearanceSection() {
             rate={rate}
             rateFreshness={rateFreshness}
             rateSourceUpdatedAt={rateSourceUpdatedAt}
+            rateEndpointConfigured={rateEndpointConfigured}
             refreshRates={refreshRates}
             refreshing={refreshing}
             refreshFailed={refreshFailed}

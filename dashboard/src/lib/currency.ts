@@ -36,7 +36,7 @@ export const CURRENCY_STORAGE_KEY = "tokentracker-currency";
 export const EXCHANGE_RATES_STORAGE_KEY = "tokentracker-exchange-rates";
 export const EXCHANGE_RATE_SOURCE_STORAGE_KEY = "tokentracker-exchange-rate-source";
 export const EXCHANGE_RATE_FETCHED_AT_STORAGE_KEY = "tokentracker-exchange-rate-fetched-at";
-export const EXCHANGE_RATE_SNAPSHOT_STORAGE_KEY = "tokentracker-exchange-rate-snapshot-v2";
+export const EXCHANGE_RATE_SNAPSHOT_STORAGE_KEY = "tokentracker-ecb-rate-snapshot-v1";
 
 export type RateSource = "default" | "fetched";
 
@@ -128,28 +128,14 @@ export function getInitialExchangeRates(): ExchangeRatesState {
       }
     }
   } catch { /* legacy fallback below */ }
-  const stored = parseRatesBlob(safeGetItem(EXCHANGE_RATES_STORAGE_KEY));
-  const tsRaw = safeGetItem(EXCHANGE_RATE_FETCHED_AT_STORAGE_KEY);
-  const ts = tsRaw == null ? NaN : Number(tsRaw);
-  const fetchedAt = Number.isFinite(ts) && ts > 0 ? ts : null;
-  const sourceRaw = safeGetItem(EXCHANGE_RATE_SOURCE_STORAGE_KEY);
-  const source = normalizeRateSource(sourceRaw);
-  if (stored && Object.keys(stored).length > 0) {
-    return { rates: { ...stored, USD: 1 }, source, fetchedAt, sourceUpdatedAt: null, nextUpdateAt: null };
-  }
   return { rates: { ...DEFAULT_RATES }, source: "default", fetchedAt: null, sourceUpdatedAt: null, nextUpdateAt: null };
 }
 
 export function persistExchangeRates(state: ExchangeRatesState): boolean {
   const { rates, source, fetchedAt } = state;
   if (!rates || typeof rates !== "object") return false;
-  const ok1 = safeSetItem(EXCHANGE_RATES_STORAGE_KEY, JSON.stringify(rates));
-  const ok2 = safeSetItem(EXCHANGE_RATE_SOURCE_STORAGE_KEY, normalizeRateSource(source));
-  const ok3 = fetchedAt
-    ? safeSetItem(EXCHANGE_RATE_FETCHED_AT_STORAGE_KEY, String(fetchedAt))
-    : true;
   const ok4 = safeSetItem(EXCHANGE_RATE_SNAPSHOT_STORAGE_KEY, JSON.stringify({ rates, source: normalizeRateSource(source), fetchedAt: validTimestamp(fetchedAt), sourceUpdatedAt: validTimestamp(state.sourceUpdatedAt), nextUpdateAt: validTimestamp(state.nextUpdateAt) }));
-  return ok1 && ok2 && ok3 && ok4;
+  return ok4;
 }
 
 export function getRateFor(rates: Record<string, number> | null | undefined, code: CurrencyCode): number {

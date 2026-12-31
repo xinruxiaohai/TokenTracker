@@ -6,7 +6,7 @@ import { useCurrency } from "../../hooks/useCurrency.js";
 import { persistCurrency, persistExchangeRates } from "../../lib/currency";
 import { fetchUsdRates } from "../../lib/exchange-rate";
 vi.mock("../../lib/exchange-rate", async (importOriginal) => ({
-  ...await importOriginal(), fetchUsdRates: vi.fn(),
+  ...await importOriginal(), fetchUsdRates: vi.fn(), EXCHANGE_RATE_API_URL: "https://fx.example.test/fx/ecb.xml",
 }));
 beforeEach(() => { localStorage.clear(); fetchUsdRates.mockReset(); });
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
@@ -46,9 +46,9 @@ describe("CurrencyProvider source-date freshness", () => {
     const spy = vi.spyOn(Date, "now").mockReturnValue(now);
     try {
       persistCurrency("CNY");
-      persistExchangeRates({ rates: { USD: 1, CNY: 6.68 }, source: "fetched", fetchedAt: now, sourceUpdatedAt: now - 86399000, nextUpdateAt: now + 1000 });
+      persistExchangeRates({ rates: { USD: 1, CNY: 6.68 }, source: "fetched", fetchedAt: now, sourceUpdatedAt: now - 86399000, nextUpdateAt: null });
       fetchUsdRates.mockResolvedValue({ rates: { USD: 1, CNY: 7.1 }, fetchedAt: now + 1001,
-        sourceUpdatedAt: now - 2 * 86400000, nextUpdateAt: now - 86400000 });
+        sourceUpdatedAt: now - 2 * 86400000, nextUpdateAt: null });
       const { result } = renderHook(useCurrency, { wrapper: CurrencyProvider });
       expect(result.current.rateFreshness).toBe("current");
       expect(fetchUsdRates).not.toHaveBeenCalled();

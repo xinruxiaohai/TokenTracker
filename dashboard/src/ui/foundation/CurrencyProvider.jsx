@@ -4,7 +4,7 @@ import {
   isValidRate, normalizeCurrency, persistCurrency, persistExchangeRates,
 } from "../../lib/currency";
 import {
-  fetchUsdRates, rateRefreshDue, canRefreshRates, EXCHANGE_RATE_LAST_ATTEMPT_STORAGE_KEY,
+  fetchUsdRates, rateRefreshDue, canRefreshRates, EXCHANGE_RATE_LAST_ATTEMPT_STORAGE_KEY, EXCHANGE_RATE_API_URL,
 } from "../../lib/exchange-rate";
 import { safeGetItem, safeSetItem } from "../../lib/safe-browser";
 import { isNativeEmbed, setNativeSetting } from "../../lib/native-bridge.js";
@@ -36,6 +36,7 @@ export function CurrencyProvider({ children }) {
   const snapshotRef = useRef(snapshot);
 
   const refreshRates = useCallback(async () => {
+    if (!EXCHANGE_RATE_API_URL) return;
     const at = Date.now();
     // Persist attempts including failures; StrictMode, a remount or a repeated
     // manual tap cannot hammer the open endpoint.
@@ -110,12 +111,12 @@ export function CurrencyProvider({ children }) {
   const freshness = selectedRateSource === "default" ? "default"
     : !selectedSourceUpdatedAt ? "unknown"
     : rateRefreshDue(selectedSourceUpdatedAt, nextUpdateAt, now) ? "stale" : "current";
-  const refreshAvailable = !refreshing && canRefreshRates(lastAttempt, now);
+  const refreshAvailable = !!EXCHANGE_RATE_API_URL && !refreshing && canRefreshRates(lastAttempt, now);
 
   const value = useMemo(() => ({
     currency, rate, symbol, rates, rateSource: selectedRateSource,
     rateFetchedAt: selectedRateFetchedAt, rateSourceUpdatedAt: selectedSourceUpdatedAt,
-    rateFreshness: freshness, refreshRates, refreshing, refreshFailed, refreshAvailable, setCurrency,
+    rateFreshness: freshness, rateEndpointConfigured: !!EXCHANGE_RATE_API_URL, refreshRates, refreshing, refreshFailed, refreshAvailable, setCurrency,
   }), [currency, rate, symbol, rates, selectedRateSource, selectedRateFetchedAt, selectedSourceUpdatedAt,
     freshness, refreshRates, refreshing, refreshFailed, refreshAvailable, setCurrency]);
 
